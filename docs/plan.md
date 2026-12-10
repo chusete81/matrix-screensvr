@@ -1,0 +1,115 @@
+# Plan de implementación
+
+Plan por fases para implementar la versión inicial de `matrix-screensvr`.
+La especificación funcional vigente está en
+[`diseno_tecnico.md`](diseno_tecnico.md); si este plan y la especificación
+discrepan, prevalece la especificación. Este documento describe el orden de
+trabajo, no añade requisitos.
+
+## Fase 1: Preparar estructura y compilación
+
+- Crear los módulos fuente bajo `src\`, siguiendo los nombres 8.3 y las
+  convenciones del diseño.
+- Crear el `makefile` de `wmake` con compilación para 8088, modelo tiny y
+  optimización de velocidad.
+- Enviar objetos, mapa y `MATRIX.COM` a `target\`; asegurar que `target\`
+  está excluido en `.gitignore` y que ningún artefacto se escribe en `src\`.
+- Añadir objetivos `all`, `clean`, `run` y la opción `DEBUG=1`.
+- Configurar DOSBox-X con `machine=cga`, `cputype=8086`, `cycles=fixed 240`.
+  `run` montará el directorio apropiado y cerrará DOSBox-X al terminar el
+  programa.
+
+**Salida / comprobación:** `wmake` produce un `.COM` mínimo enlazable;
+`wmake clean` elimina los artefactos generados; `wmake run` inicia DOSBox-X.
+
+## Fase 2: Vídeo y ciclo de vida
+
+- Implementar el módulo de vídeo: modo BIOS 03h, cursor oculto, limpieza y
+  escritura directa de carácter/atributo en `B800h`.
+- Centralizar las escrituras de pantalla en las funciones del módulo de
+  vídeo. Mantener el punto de extensión `CGA_NO_SNOW`, desactivado por
+  defecto, para poder añadir la espera al retrazado posteriormente.
+- Implementar inicialización y salida ordenadas: limpiar al salir y dejar
+  el cursor visible, sin mensaje final.
+
+**Salida / comprobación:** programa de prueba que limpia y escribe celdas
+con los dos atributos verdes en las coordenadas previstas, y restaura la
+visibilidad del cursor al salir.
+
+## Fase 3: Teclado, interrupciones y temporizador
+
+- Implementar consulta no bloqueante y lectura de teclas BIOS; vaciar el
+  buffer al inicio.
+- Implementar `handle_key`: cualquier tecla solicita salida en esta versión.
+- Instalar manejadores temporales de INT 1Bh e INT 23h para que Ctrl+Break
+  y Ctrl+C no aborten la limpieza; guardar y restaurar los vectores.
+- Encapsular el temporizador en `timer.c/.h`. La primera implementación
+  sondea los ticks del BIOS, usa frecuencia inicial de 8 Hz en rango 1–18
+  y acepta intervalos irregulares. No reprograma el PIT.
+
+**Salida / comprobación:** bucle que responde a teclado entre ticks,
+descarta teclas previas al arranque y permite una salida limpia por tecla,
+Ctrl+C o Ctrl+Break.
+
+## Fase 4: Aleatoriedad y estado de gotas
+
+- Implementar `rng.c/.h` sobre `rand()`/`srand()` de Watcom, sembrado desde
+  el contador BIOS y con una función inclusiva `random_range(min, max)`.
+- Declarar en `config.h` los valores iniciales y constantes documentados:
+  densidad 50, tolerancia 10 %, velocidad mínima 50 %, longitud de rastro
+  3–25 y colores `0x0A`/`0x02`.
+- Implementar el array `symbols` con los ASCII imprimibles 33–126 y
+  `symbol_count` igual a 94.
+- Implementar las gotas en una tabla estática con capacidad para 110:
+  posición inicial aleatoria en toda la pantalla, longitud y velocidad
+  aleatorias, y acumulador inicial aleatorio entre 0 y 99.
+- En cada actualización, avanzar las gotas según su velocidad, conservar
+  cabeza y rastro según las reglas de diseño, retirar gotas que ya no tengan
+  celdas visibles y crear entre 1 y `missing` gotas cuando falten respecto
+  al máximo de densidad.
+- Permitir solapamientos: cada escritura, incluido el espacio de borrado,
+  sobrescribe lo que hubiera en la celda.
+
+**Salida / comprobación:** pruebas de lógica para límites aleatorios,
+velocidades, crecimiento y desaparición del rastro, capacidad de la tabla y
+regla de reposición de gotas.
+
+## Fase 5: Integración de la animación
+
+- Conectar `main.c` con temporizador, teclado, gotas y vídeo.
+- En cada tick, dibujar el estado actual y después calcular el siguiente
+  estado. Las gotas creadas durante el cálculo aparecen en el siguiente
+  redibujado.
+- Mantener la consulta del teclado activa durante la espera entre ticks.
+- Asegurar la secuencia de limpieza ante todas las salidas normales.
+
+**Salida / comprobación:** `MATRIX.COM` completo que muestra lluvia verde,
+continúa hasta una tecla y sale limpiando la pantalla y mostrando el cursor.
+
+## Fase 6: Validación en DOSBox-X y documentación
+
+- Ejecutar `wmake`, `wmake DEBUG=1`, `wmake clean` y `wmake run`.
+- Probar en DOSBox-X con el perfil CGA/8086 establecido; verificar animación,
+  teclas de salida, limpieza, cursor y que DOSBox-X se cierre al terminar.
+- Corregir errores encontrados sin ampliar el alcance funcional.
+- Actualizar `README.md`, `AGENTS.md` y `docs\diseno_tecnico.md` para que
+  describan la implementación real, los comandos y las limitaciones conocidas.
+
+**Criterio de finalización:** el objetivo inicial de que el programa funcione
+en DOSBox-X queda satisfecho; metas de rendimiento y pruebas adicionales se
+definirán en otra iteración.
+
+## Dependencias entre fases
+
+```text
+Fase 1
+  └── Fase 2
+        ├── Fase 3
+        └── Fase 4
+              └── Fase 5 (requiere también fases 2 y 3)
+                    └── Fase 6
+```
+
+La lógica pura de gotas de la fase 4 puede desarrollarse en paralelo con la
+fase 3 una vez que la estructura de la fase 1 esté lista; la integración
+espera a ambas.
