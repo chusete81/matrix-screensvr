@@ -1,0 +1,54 @@
+# AGENTS.md
+
+Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screensvr, un protector de pantalla estilo Matrix)
+
+## Contexto
+
+- Programa en C para **MS-DOS de 16 bits** (modo real), CPU **8088** y
+  adaptador **CGA**, modo texto 80x25. Ejecutable `.COM`.
+- La especificación completa y vigente está en `docs\diseno_tecnico.md`.
+  Léela antes de cambiar código y mantenla actualizada con cada decisión.
+- Fase actual: diseño. El código aún no existe.
+
+## Convenciones
+
+- Identificadores en **inglés**; comentarios y documentación en **español**.
+- C89 (declaraciones al principio del bloque, sin `//`).
+- Nombres de fichero 8.3.
+- Nada de instrucciones posteriores al 8086/8088 ni de dependencias de
+  EGA/VGA. Evitar coma flotante y aritmética de 32 bits en bucles críticos.
+- Parámetros configurables centralizados en `src\config.h` y documentados.
+- Acceso al hardware aislado por módulos: vídeo (`video.c`), temporizador
+  (`timer.c`), teclado (`keyboard.c`), aleatorio (`rng.c`).
+
+## Estructura
+
+```
+src\       solo código fuente; nunca generar ficheros aquí
+target\    salida del build (obj, map, MATRIX.COM); en .gitignore
+docs\      diseño técnico
+makefile   wmake
+dosbox.conf perfil de pruebas de DOSBox-X
+```
+
+## Build
+
+Open Watcom 1.9 está en el `PATH` (`wcc`, `wlink`, `wmake`).
+
+```
+wmake            # target\MATRIX.COM
+wmake DEBUG=1    # depuración
+wmake clean
+```
+
+Opciones de compilación: `-0 -mt -bt=dos -s -zq` más optimización para
+velocidad. Enlace con `wlink system com`.
+
+## Pruebas
+
+- DOSBox-X en `C:\DOSBox-X\dosbox-x.exe` (**no** está en el `PATH`).
+- Perfil: `machine=cga`, `cputype=8086`, `cycles=fixed 240`.
+- `wmake run` compila y lanza el programa en DOSBox-X.
+- Criterio actual: se ve la lluvia animada y una tecla sale dejando la
+  pantalla limpia y el cursor visible.
+- Para pruebas automatizadas puede usarse el agente `dosbox-x-tester`.
