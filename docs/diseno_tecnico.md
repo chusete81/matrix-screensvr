@@ -6,7 +6,7 @@
 | Lenguaje | C (C89); extensiones de Open Watcom solo si son necesarias |
 | Plataforma destino | MS-DOS de 16 bits, modo real, CPU 8088 y adaptador CGA |
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
-| Estado | Fase de ideación; sin implementación |
+| Estado | Fase 1 completada; estructura y build implementados |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
 ---
@@ -408,7 +408,7 @@ El reparto exacto de funciones entre módulos se puede ajustar al implementar.
 | Aspecto | Decisión |
 |---------|----------|
 | Compilador | Open Watcom 1.9, disponible en el `PATH` (`wcc`, `wlink`, `wmake`) |
-| Formato | `.COM` (modelo de memoria *tiny*) |
+| Formato | `.COM` (modelo tiny generado por `wlink system com`) |
 | Ejecutable | `target\MATRIX.COM` |
 | CPU objetivo | 8086/8088 (opción `-0`) |
 | Optimización | Velocidad |
@@ -432,7 +432,7 @@ información de depuración (`-d2`), manteniendo el resto de opciones.
 Opciones previstas para `wcc` (a validar al implementar):
 
 - `-0`: solo instrucciones 8086/8088.
-- `-mt`: modelo *tiny*, necesario para `.COM`.
+- `-ms`: modelo pequeño C16; el enlazador con `system com` genera el `.COM`.
 - `-otexan` (o equivalentes): optimizar para velocidad.
 - `-s`: sin comprobación de desbordamiento de pila.
 - `-bt=dos`: destino DOS.

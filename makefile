@@ -1,0 +1,46 @@
+TARGET_DIR = target
+TARGET = $(TARGET_DIR)\MATRIX.COM
+
+SOURCES = src\main.c src\config.c src\video.c src\timer.c src\keyboard.c src\rng.c src\drops.c
+OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
+
+!ifdef DEBUG
+CFLAGS = -0 -ms -bt=dos -d2 -s -zq
+!else
+CFLAGS = -0 -ms -bt=dos -otexan -s -zq
+!endif
+
+all: $(TARGET)
+
+$(TARGET): $(OBJECTS)
+	wlink system com name $(TARGET) file {$(OBJECTS)} option quiet,map=$(TARGET_DIR)\MATRIX.MAP
+
+$(TARGET_DIR):
+	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)
+
+$(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=main.obj ..\src\main.c
+
+$(TARGET_DIR)\config.obj: $(TARGET_DIR) src\config.c src\config.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=config.obj ..\src\config.c
+
+$(TARGET_DIR)\video.obj: $(TARGET_DIR) src\video.c src\video.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=video.obj ..\src\video.c
+
+$(TARGET_DIR)\timer.obj: $(TARGET_DIR) src\timer.c src\timer.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=timer.obj ..\src\timer.c
+
+$(TARGET_DIR)\keyboard.obj: $(TARGET_DIR) src\keyboard.c src\keyboard.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=keyboard.obj ..\src\keyboard.c
+
+$(TARGET_DIR)\rng.obj: $(TARGET_DIR) src\rng.c src\rng.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=rng.obj ..\src\rng.c
+
+$(TARGET_DIR)\drops.obj: $(TARGET_DIR) src\drops.c src\drops.h src\config.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=drops.obj ..\src\drops.c
+
+run: $(TARGET) .SYMBOLIC
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "MATRIX.COM"
+
+clean: .SYMBOLIC
+	@if exist $(TARGET_DIR) rmdir /s /q $(TARGET_DIR)

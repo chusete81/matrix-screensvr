@@ -22,6 +22,19 @@ trabajo, no añade requisitos.
 **Salida / comprobación:** `wmake` produce un `.COM` mínimo enlazable;
 `wmake clean` elimina los artefactos generados; `wmake run` inicia DOSBox-X.
 
+**Cierre de fase 1:** completada. Open Watcom C16 1.9 no admite `-mt`; se
+usa `-ms` para el modelo pequeño y `wlink system com` para generar el
+ejecutable `.COM`. El mapa y los objetos se mantienen en `target\`, y
+`all`, `clean`, `run` y `DEBUG=1` están operativos. Se verificó la
+compilación optimizada y de depuración, la limpieza y el lanzamiento mediante
+DOSBox-X con el perfil CGA/8086.
+
+**Evaluación de fases posteriores:** no cambia el alcance ni el orden de las
+fases 2-6. La diferencia `-mt`/`-ms` es únicamente de toolchain; el formato
+final sigue siendo `.COM` de modelo tiny mediante el enlazador. Los módulos
+stub creados en esta fase mantienen previstos los puntos de integración
+documentados, por lo que no requiere cambios de diseño.
+
 ## Fase 2: Vídeo y ciclo de vida
 
 - Implementar el módulo de vídeo: modo BIOS 03h, cursor oculto, limpieza y

@@ -41,7 +41,7 @@ wmake DEBUG=1    # depuración
 wmake clean
 ```
 
-Opciones de compilación: `-0 -mt -bt=dos -s -zq` más optimización para
+Opciones de compilación: `-0 -ms -bt=dos -s -zq` más optimización para
 velocidad. Enlace con `wlink system com`.
 
 ## Pruebas

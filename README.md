@@ -3,7 +3,8 @@
 Protector de pantalla estilo *Matrix* para MS-DOS en modo texto: símbolos
 ASCII caen por la pantalla como gotas de lluvia verde.
 
-> **Estado:** fase de diseño. Aún no hay código; la especificación está en
+> **Estado:** fase 1 completada. La estructura y el build están preparados;
+> el bucle funcional se implementará en las fases siguientes. La especificación está en
 > [`docs/diseno_tecnico.md`](docs/diseno_tecnico.md).
 
 ## Características previstas
