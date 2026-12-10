@@ -6,7 +6,7 @@
 | Lenguaje | C (C89); extensiones de Open Watcom solo si son necesarias |
 | Plataforma destino | MS-DOS de 16 bits, modo real, CPU 8088 y adaptador CGA |
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
-| Estado | Fase 1 completada; estructura y build implementados |
+| Estado | Fase 2 completada; vídeo CGA y ciclo de vida implementados |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
 ---
@@ -360,9 +360,12 @@ de CGA en modo texto (segmento `B800h`), sin usar INT 10h para el dibujado.
 - Se accede mediante un puntero `far` a `B800:0000`.
 - Solo se escriben las celdas que cambian en cada tick (nueva cabeza, antigua
   cabeza que pasa a rastro y espacio de borrado), no la pantalla completa.
-- INT 10h se usa únicamente para fijar el modo de vídeo y la forma del cursor.
+- INT 10h se usa para fijar el modo de vídeo y la posición y forma del cursor;
+  el dibujado se realiza directamente en memoria.
 - Todo acceso a vídeo pasa por el módulo de vídeo: `video_init()`,
-  `video_put(x, y, ch, attr)`, `video_clear()`, `video_shutdown()`.
+  `video_put(x, y, ch, attr)`, `video_clear()`, `video_shutdown()`. El
+  programa de prueba de fase 2 escribe dos celdas con los atributos verde
+  intenso y verde normal antes de limpiar y restaurar el cursor.
 
 ### Preparación para evitar la "nieve" de CGA
 

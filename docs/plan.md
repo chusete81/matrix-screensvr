@@ -49,6 +49,18 @@ documentados, por lo que no requiere cambios de diseño.
 con los dos atributos verdes en las coordenadas previstas, y restaura la
 visibilidad del cursor al salir.
 
+**Cierre de fase 2:** completada. `video.c/.h` encapsula el modo BIOS 03h,
+el cursor, la limpieza y las escrituras en `B800h`; `CGA_NO_SNOW` activa
+opcionalmente la espera al retrazado horizontal y sigue desactivado por
+defecto. La prueba mínima escribe dos celdas con los atributos verde intenso
+y verde normal, luego limpia y restaura el cursor. Se verificaron builds
+normal y de depuración y el lanzamiento en DOSBox-X.
+
+**Evaluación de fases posteriores:** no cambia el orden ni el alcance de las
+fases restantes. La fase 3 añadirá teclado e interrupciones sin cambiar las
+funciones de vídeo; la fase 5 sustituirá la prueba mínima por el bucle de
+animación.
+
 ## Fase 3: Teclado, interrupciones y temporizador
 
 - Implementar consulta no bloqueante y lectura de teclas BIOS; vaciar el
