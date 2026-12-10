@@ -1,8 +1,7 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
 
-SOURCES = src\main.c src\config.c src\video.c src\timer.c src\keyboard.c src\rng.c src\drops.c
-OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
+OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
 
 !ifdef DEBUG
 CFLAGS = -0 -ms -bt=dos -d2 -s -zq
@@ -32,6 +31,9 @@ $(TARGET_DIR)\timer.obj: $(TARGET_DIR) src\timer.c src\timer.h
 
 $(TARGET_DIR)\keyboard.obj: $(TARGET_DIR) src\keyboard.c src\keyboard.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=keyboard.obj ..\src\keyboard.c
+
+$(TARGET_DIR)\kbdstub.obj: $(TARGET_DIR) src\kbdstub.asm
+	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=kbdstub.obj ..\src\kbdstub.asm
 
 $(TARGET_DIR)\rng.obj: $(TARGET_DIR) src\rng.c src\rng.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=rng.obj ..\src\rng.c

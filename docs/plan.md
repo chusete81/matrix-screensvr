@@ -76,6 +76,24 @@ animación.
 descarta teclas previas al arranque y permite una salida limpia por tecla,
 Ctrl+C o Ctrl+Break.
 
+**Cierre de fase 3:** completada. El teclado usa INT 16h en modo no
+bloqueante, consume la palabra AX completa y vacía las teclas previas al
+inicio. Se guardan e instalan handlers para INT 1Bh e INT 23h, y se restauran
+en la salida normal. El temporizador sondea el reloj BIOS con INT 1Ah y un
+acumulador para 1–18 Hz, sin reprogramar el PIT. La prueba actual ejecuta el
+ciclo de sondeo hasta una tecla y después limpia/restaura el vídeo. Se
+verificaron los builds de depuración y optimizado. El handler no-op vive en
+un stub `iret` 8086 (`kbdstub.asm`): así se evita una relocación de segmento
+que el formato `.COM` no puede aplicar. En DOSBox-X se verificó que el
+programa espera una tecla, sale al pulsar una tecla normal y retorna al
+prompt con la pantalla limpia y el cursor visible. Ctrl+C y Ctrl+Break están
+implementados, pero no se probaron de forma independiente.
+
+**Evaluación de fases posteriores:** la fase 4 puede empezar sin cambios.
+La fase 5 debe reemplazar el sondeo de prueba por el bucle de dibujo/actualización
+y conservar el orden de apagado `timer_stop()`, `keyboard_exit()` y
+`video_shutdown()`.
+
 ## Fase 4: Aleatoriedad y estado de gotas
 
 - Implementar `rng.c/.h` sobre `rand()`/`srand()` de Watcom, sembrado desde

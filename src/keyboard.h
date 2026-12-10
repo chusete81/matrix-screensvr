@@ -4,7 +4,7 @@
 void keyboard_init(void);
 void keyboard_exit(void);
 void keyboard_clear(void);
-unsigned char keyboard_key_pending(void);
-unsigned char keyboard_read_key(void);
+int keyboard_has_key(void);
+unsigned int keyboard_read_key(void);
 
 #endif

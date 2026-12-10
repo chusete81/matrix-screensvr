@@ -8,6 +8,7 @@
 #define TRAIL_MAX 25
 #define HEAD_COLOR 0x0A
 #define TRAIL_COLOR 0x02
+#define TICK_HZ 8
 #define CGA_NO_SNOW 0
 
 #endif

@@ -3,8 +3,8 @@
 Protector de pantalla estilo *Matrix* para MS-DOS en modo texto: símbolos
 ASCII caen por la pantalla como gotas de lluvia verde.
 
-> **Estado:** fase 2 completada. El módulo de vídeo CGA y el ciclo de vida
-> están implementados; la animación se integrará en las fases siguientes.
+> **Estado:** fase 3 completada. Vídeo, teclado y temporizador están
+> implementados; la animación se integrará en las fases siguientes.
 > La especificación está en
 > [`docs/diseno_tecnico.md`](docs/diseno_tecnico.md).
 
@@ -59,7 +59,7 @@ variables de estado) y requieren recompilar:
 | Parámetro | Valor inicial | Descripción |
 |-----------|---------------|-------------|
 | `density` | 50 | Número objetivo de gotas simultáneas (1-100) |
-| `tick_hz` | 8 | Frecuencia de animación en Hz (1-18) |
+| `TICK_HZ` | 8 | Frecuencia de animación en Hz (1-18) |
 | `head_color` | `0x0A` | Atributo de la cabeza (verde intenso) |
 | `trail_color` | `0x02` | Atributo del rastro (verde) |
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido sobre la densidad (%) |

@@ -6,7 +6,7 @@
 | Lenguaje | C (C89); extensiones de Open Watcom solo si son necesarias |
 | Plataforma destino | MS-DOS de 16 bits, modo real, CPU 8088 y adaptador CGA |
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
-| Estado | Fase 2 completada; vídeo CGA y ciclo de vida implementados |
+| Estado | Fase 3 completada; vídeo, teclado e intervalos temporizados implementados |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
 ---
@@ -86,6 +86,13 @@ while (!quit) {
   teclado en todo momento (también entre ticks).
 - La lectura del teclado no es bloqueante: se consulta si hay tecla
   disponible (BIOS INT 16h, función 01h) y solo entonces se lee (función 00h).
+- La fase actual inicializa el vídeo, instala los handlers de interrupción,
+  descarta las teclas pendientes y sondea teclado y temporizador hasta recibir
+  una tecla. La integración del dibujado de gotas se realiza en la fase 5.
+- El stub de los handlers es una rutina 8086 mínima en `kbdstub.asm`: un
+  `iret` sin prólogo C evita cargar segmentos no reubicables en el `.COM`.
+  El segmento del vector se obtiene en ejecución; los offsets y vectores
+  originales se conservan y restauran al salir.
 
 ### Manejador de teclado
 
@@ -245,7 +252,7 @@ Todo el manejo del temporizador queda encapsulado en el módulo
 ```c
 void timer_start(int hz);
 void timer_set_hz(int hz);
-int  timer_tick_pending(void);   /* 1 si toca un nuevo frame */
+int  timer_tick_pending(void);
 void timer_stop(void);
 ```
 
@@ -260,8 +267,9 @@ fotogramas irregulares.
 
 - No se reprograma el PIT ni se instala manejador de INT 08h. La hora de DOS
   no se ve afectada y `timer_stop` no necesita restaurar nada.
-- Se sondea el contador de ticks del BIOS (doble palabra en `0040:006C`,
-  incrementada por INT 08h a ~18,2 Hz).
+- Se sondea el contador de ticks del BIOS mediante INT 1Ah, función 00h
+  (doble palabra equivalente a `0040:006C`, incrementada por INT 08h a
+  ~18,2 Hz).
 - Para aproximar `tick_hz` se usa un acumulador: en cada tick BIOS nuevo se
   suma `tick_hz * 10`; cuando el acumulador alcanza 182 se le resta 182 y se
   señala un tick de animación. La frecuencia media es correcta; el intervalo
