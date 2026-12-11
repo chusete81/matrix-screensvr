@@ -8,9 +8,9 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   adaptador **CGA**, modo texto 80x25. Ejecutable `.COM`.
 - La especificación completa y vigente está en `docs\diseno_tecnico.md`.
   Léela antes de cambiar código y mantenla actualizada con cada decisión.
-- Fase actual: fase 4 completada; vídeo, teclado, temporizador, aleatoriedad
-  y estado de gotas implementados. La integración de la animación corresponde
-  a la fase 5.
+- Fase actual: fase 6 completada; animación integrada y validada en DOSBox-X.
+  La salida deja pantalla limpia y cursor visible; Ctrl+C/Ctrl+Break y CGA
+  físico todavía no se han validado.
 
 ## Convenciones
 
@@ -51,6 +51,8 @@ velocidad. Enlace con `wlink system com`.
 - DOSBox-X en `C:\DOSBox-X\dosbox-x.exe` (**no** está en el `PATH`).
 - Perfil: `machine=cga`, `cputype=8086`, `cycles=fixed 240`.
 - `wmake run` compila y lanza el programa en DOSBox-X.
-- Criterio actual: se ve la lluvia animada y una tecla sale dejando la
-  pantalla limpia y el cursor visible.
+- Validado: builds normal/depuración, limpieza, pruebas lógicas (`PASS`),
+  lluvia visible, salida con tecla normal, pantalla limpia/cursor visible y
+  cierre de DOSBox-X.
+- Ctrl+C/Ctrl+Break y CGA físico siguen sin probarse.
 - Para pruebas automatizadas puede usarse el agente `dosbox-x-tester`.

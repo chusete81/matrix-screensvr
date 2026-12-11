@@ -6,7 +6,7 @@
 | Lenguaje | C (C89); extensiones de Open Watcom solo si son necesarias |
 | Plataforma destino | MS-DOS de 16 bits, modo real, CPU 8088 y adaptador CGA |
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
-| Estado | Fase 5 completada; animación integrada en el bucle principal |
+| Estado | Fase 6 completada; compilación, pruebas lógicas y lluvia validadas en DOSBox-X |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
 ---
@@ -476,13 +476,16 @@ Perfil de emulación (aproximadamente un 8088 a 4,77 MHz con CGA):
 La configuración de DOSBox-X se guarda en el repositorio (por ejemplo
 `dosbox.conf` en la raíz) para que las pruebas sean reproducibles.
 
-**Criterio de prueba superada (versión inicial):** el programa funciona: se
-ve la lluvia animada y una tecla termina el programa dejando la pantalla
-limpia y el cursor visible. Objetivos más exigentes (rendimiento, capturas,
-casos extremos) se definirán más adelante.
+**Validación de fase 6:** se completaron los builds optimizado y de
+depuración, `wmake clean`, y `wmake test` produjo `PASS`. En `wmake run` se
+observó la lluvia animada; una tecla normal devolvió el control al intérprete
+de DOS y DOSBox-X se cerró como está configurado. La captura de la transición
+con DOSBox-X abierto confirmó la pantalla limpia y el cursor visible después
+de salir.
 
-Las pruebas en emulador no bastan por sí solas para confirmar el rendimiento
-ni la ausencia de nieve en una tarjeta CGA real.
+Ctrl+C/Ctrl+Break no se probaron de forma independiente. Las pruebas en
+emulador tampoco confirman rendimiento ni ausencia de nieve en una tarjeta
+CGA real; estos y los casos extremos quedan pendientes.
 
 ## Documentación del repositorio
 

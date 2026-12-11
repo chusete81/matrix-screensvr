@@ -161,6 +161,14 @@ y conserva el sondeo no bloqueante del teclado.
 en DOSBox-X queda satisfecho; metas de rendimiento y pruebas adicionales se
 definirán en otra iteración.
 
+**Cierre de fase 6:** completada. Los builds optimizado y de depuración, la
+limpieza y `wmake test` (resultado `PASS`) se verificaron. `wmake run`
+mostró la lluvia y confirmó salida con tecla normal, retorno al intérprete de
+DOS y cierre de DOSBox-X. La captura del prompt fue demasiado breve para
+confirmarlo inicialmente; una segunda ejecución con DOSBox-X abierto confirmó
+pantalla limpia y cursor visible. Ctrl+C/Ctrl+Break y hardware CGA real no se
+validaron y quedan como limitaciones conocidas.
+
 ## Dependencias entre fases
 
 ```text

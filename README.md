@@ -3,8 +3,8 @@
 Protector de pantalla estilo *Matrix* para MS-DOS en modo texto: símbolos
 ASCII caen por la pantalla como gotas de lluvia verde.
 
-> **Estado:** fase 5 completada. La animación integrada muestra la lluvia de
-> gotas verde y termina limpiamente al pulsar cualquier tecla.
+> **Estado:** fase 6 completada. La animación se ha validado en DOSBox-X;
+> consulta las limitaciones de las pruebas más abajo.
 > La especificación está en
 > [`docs/diseno_tecnico.md`](docs/diseno_tecnico.md).
 
@@ -51,6 +51,14 @@ MATRIX
 ```
 
 Pulsa cualquier tecla para salir. La pantalla se borra al terminar.
+
+## Validación
+
+Se verificaron los builds optimizado y de depuración, `wmake clean`, las
+pruebas lógicas (`PASS`) y `wmake run`: la lluvia se ve, una tecla normal
+devuelve el control al intérprete de DOS, la pantalla queda limpia con el
+cursor visible y DOSBox-X se cierra. Ctrl+C/Ctrl+Break no se probaron por
+separado y no se ha validado en hardware CGA real.
 
 ## Configuración
 
