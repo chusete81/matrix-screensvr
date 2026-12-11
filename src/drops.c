@@ -35,6 +35,7 @@ static unsigned int pending_write_count;
 static int density = DENSITY;
 static unsigned char head_color = HEAD_COLOR;
 static int rain_enabled = 1;
+static int quit_requested;
 
 static char symbols[] = {
     '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
@@ -148,6 +149,7 @@ void drops_init(void)
     density = DENSITY;
     head_color = HEAD_COLOR;
     rain_enabled = 1;
+    quit_requested = 0;
 }
 
 void drops_cycle_color(void)
@@ -160,7 +162,21 @@ void drops_cycle_color(void)
 
 void drops_toggle_rain(void)
 {
+    if (quit_requested) {
+        return;
+    }
     rain_enabled = !rain_enabled;
+}
+
+void drops_request_quit(void)
+{
+    rain_enabled = 0;
+    quit_requested = 1;
+}
+
+int drops_is_empty(void)
+{
+    return drop_count == 0;
 }
 
 void drops_adjust_density(int delta)

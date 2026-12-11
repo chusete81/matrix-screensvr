@@ -8,6 +8,8 @@
 #include "timer.h"
 #include "video.h"
 
+static int quit_pending;
+
 static int handle_key(unsigned int key)
 {
     switch (key) {
@@ -28,6 +30,11 @@ static int handle_key(unsigned int key)
     case 'c':
     case 'C':
         drops_cycle_color();
+        return 0;
+    case 'q':
+    case 'Q':
+        drops_request_quit();
+        quit_pending = 1;
         return 0;
     case ' ':
         drops_toggle_rain();
@@ -60,8 +67,14 @@ int main(int argc, char *argv[])
             drops_draw();
             drops_update();
         }
+        if (quit_pending && drops_is_empty()) {
+            quit = 1;
+        }
         if (keyboard_has_key()) {
             quit = handle_key(keyboard_read_key());
+            if (quit_pending && drops_is_empty()) {
+                quit = 1;
+            }
         }
     }
 

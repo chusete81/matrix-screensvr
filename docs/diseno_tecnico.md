@@ -11,7 +11,7 @@
 
 **Iteración 2:** fases 1-4 implementadas: densidad con arriba/abajo,
 frecuencia con `+` / `-`, color de nuevas gotas con `c` / `C` y lluvia
-ON/OFF con espacio. Cualquier otra tecla provoca la salida.
+ON/OFF con espacio. `q`/`Q` pone la lluvia en OFF y sale cuando desaparece la última gota (tras `q` el espacio se ignora). Cualquier otra tecla provoca la salida.
 Las acciones se detallan en «Controles interactivos».
 El plan de implementación está en `docs\plan2.md`.
 
@@ -135,6 +135,7 @@ también entre ticks.
 | `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 8 Hz | 1-18 Hz |
 | `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
 | Espacio | Alternar `rain_enabled` | ON | ON / OFF |
+| `q` / `Q` | Pone la lluvia en OFF y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
 | Cualquier otra | Salida por el camino de limpieza normal | — | Incluye Esc, Ctrl+C y Ctrl+Break |
 
 Cada evento leído del BIOS aplica una acción. Se acepta la repetición
