@@ -1,7 +1,7 @@
 # matrix-screensvr
 
 Protector de pantalla estilo *Matrix* para MS-DOS en modo texto: símbolos
-ASCII caen por la pantalla como gotas de lluvia verde.
+CP437 caen por la pantalla como gotas de lluvia verde.
 
 > **Estado:** fase 6 completada. La animación se ha validado en DOSBox-X;
 > consulta las limitaciones de las pruebas más abajo.
@@ -141,14 +141,16 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 
 ### Cambiar los símbolos
 
-Los caracteres que caen están en el array `symbols`, acompañado de la
-variable `symbol_count` con su número de elementos. Inicialmente contiene los
-94 caracteres ASCII imprimibles del 33 (`!`) al 126 (`~`).
+Los caracteres que caen están en el array `static const unsigned char
+symbols[]` de `src\drops.c`: 55 glifos seleccionados de CP437, expresados
+como valores decimales. `symbol_count` se calcula automáticamente mediante
+`sizeof(symbols) / sizeof(symbols[0])`.
 
-Para cambiarlos, elimina o añade elementos en `symbols` y actualiza
-`symbol_count` con el número **exacto** de elementos. Un valor mayor provoca
-accesos fuera del array; uno menor deja símbolos sin usar. No incluyas el
-espacio: se usa para borrar el final del rastro.
+Para cambiarlos, elimina o añade códigos decimales en `symbols`, manteniendo
+al menos un elemento. Se excluyen ASCII 32-126, espacios en blanco,
+marcos/cajas (179-218) y bloques sólidos/tramados (176-178, 219-223).
+Los códigos de control seleccionados se muestran como glifos porque se
+escriben directamente en memoria de vídeo, no mediante la consola DOS.
 
 ## Estructura
 

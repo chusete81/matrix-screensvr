@@ -488,33 +488,33 @@ color. El ciclo y la tecla se definen en «Controles interactivos».
 
 ## Conjunto de símbolos configurable
 
-Los símbolos se definen en un array de `char`, `symbols`, acompañado de una
-variable `int symbol_count` que indica explícitamente cuántos elementos
-utilizables contiene. La selección aleatoria se limita a esos elementos.
-
-**Conjunto inicial:** todos los caracteres ASCII imprimibles excepto el
-espacio, es decir, los códigos 33 (`!`) a 126 (`~`): 94 símbolos. El espacio
-se excluye porque se confundiría con el borrado del final del rastro. No se
-incluyen caracteres de control ni del juego extendido de DOS.
-
-El array se escribirá con un elemento por carácter, agrupados en líneas
-para facilitar quitar o añadir símbolos:
+Los símbolos se definen en `src\drops.c` mediante un array constante de
+`unsigned char`, con un byte sin signo por elemento. Sus 55 glifos CP437
+se expresan exclusivamente con valores decimales para evitar dependencias
+de la codificación del fuente:
 
 ```c
-char symbols[] = {
-    '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-    /* ... resto hasta '~' ... */
+static const unsigned char symbols[] = {
+    1, 2, 3, 4, 5, 6, 11, 12, 14, 15, 16, 17, 18, 20, 21, 30, 31,
+    155, 156, 157, 158, 159, 168, 170, 171, 172, 174, 175,
+    224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236,
+    237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 251, 252
 };
-int symbol_count = 94;
+static int symbol_count = sizeof(symbols) / sizeof(symbols[0]);
 ```
 
-**Cómo modificar los símbolos:** eliminar o añadir elementos en `symbols` y
-actualizar `symbol_count` con el número exacto de elementos del array.
-`symbol_count` debe ser positivo y coincidir con el contenido: un valor mayor
-provocaría accesos fuera del array y uno menor dejaría símbolos sin utilizar.
-El array no lleva terminador nulo; si se usara una cadena, su terminador no
-contaría como símbolo.
+La selección incluye símbolos visuales de control, signos y monedas,
+letras griegas y símbolos matemáticos. Los códigos de control son seguros
+porque se escriben directamente en VRAM, sin interpretación de consola.
+Se excluyen ASCII 32-126, espacios en blanco, marcos/cajas (179-218) y
+bloques sólidos/tramados (176-178, 219-223). El espacio solo se usa para
+borrar el final del rastro.
+
+**Cómo modificar los símbolos:** eliminar o añadir códigos decimales en
+`symbols`, manteniendo al menos un elemento. El array no lleva terminador
+nulo y `symbol_count` se calcula automáticamente con `sizeof`; la selección
+aleatoria se limita a sus elementos. No cambian los colores ni las
+escrituras en memoria de vídeo.
 
 ## Resumen de parámetros configurables
 
@@ -533,7 +533,7 @@ las variables de estado, con un comentario que explique su uso.
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | constantes implementadas | 1 / 18 | 1 / 18 | No |
 | `TICK_HZ_STEP` | constante implementada | 1 | 1 | No |
 | `COLOR_BRIGHT_OFFSET` | constante implementada | `0x08` | `0x08` | No |
-| `symbols` / `symbol_count` | array `char` / `int` | ASCII 33-126 | 94 símbolos | No |
+| `symbols` / `symbol_count` | array `const unsigned char` / `int` calculado con `sizeof` | Selección CP437 | 55 símbolos | No |
 | `DENSITY_TOLERANCE_PCT` | constante | ≥ 0 | 10 | No |
 | `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
 | `TRAIL_MIN` | constante | ≥ 1 | 3 | No |
@@ -800,8 +800,8 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   `[TRAIL_MIN, TRAIL_MAX]` (sin contar la cabeza).
 - Se arranca con 0 gotas; en cada tick se crean entre 1 y `missing` gotas
   nuevas, con `missing = density * (100 + DENSITY_TOLERANCE_PCT) / 100 - alive`.
-- Los símbolos son, inicialmente, los ASCII 33-126, en un array `symbols`
-  con su tamaño en `symbol_count`.
+- Los símbolos son los 55 glifos CP437 seleccionados en el array constante
+  `symbols`, con su tamaño calculado automáticamente en `symbol_count`.
 - La animación avanza con un temporizador de 1-18 Hz (12 Hz inicial),
   encapsulado en su propio módulo y basado en el contador de ticks del BIOS.
 - El bucle principal escucha el teclado continuamente y delega cada tecla en

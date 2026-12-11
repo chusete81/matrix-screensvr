@@ -37,19 +37,14 @@ static unsigned char head_color = HEAD_COLOR;
 static int rain_enabled = 1;
 static int quit_requested;
 
-static char symbols[] = {
-    '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-    ':', ';', '<', '=', '>', '?', '@',
-    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
-    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
-    '[', '\\', ']', '^', '_', '`',
-    'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
-    'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
-    '{', '|', '}', '~'
+static const unsigned char symbols[] = {
+    1, 2, 3, 4, 5, 6, 11, 12, 14, 15, 16, 17, 18, 20, 21, 30, 31,
+    155, 156, 157, 158, 159, 168, 170, 171, 172, 174, 175,
+    224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236,
+    237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 251, 252
 };
 
-static int symbol_count = 94;
+static int symbol_count = sizeof(symbols) / sizeof(symbols[0]);
 
 static void queue_write(int column, int row, unsigned char symbol,
                         unsigned char attribute)
@@ -75,7 +70,7 @@ static void queue_write(int column, int row, unsigned char symbol,
 
 static unsigned char random_symbol(void)
 {
-    return (unsigned char)symbols[random_range(0, symbol_count - 1)];
+    return symbols[random_range(0, symbol_count - 1)];
 }
 
 static void create_drop(void)

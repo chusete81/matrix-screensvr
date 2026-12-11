@@ -85,6 +85,18 @@ static void clear_test_screen(void)
     }
 }
 
+static int valid_symbol(unsigned char symbol)
+{
+    int index;
+
+    for (index = 0; index < symbol_count; ++index) {
+        if (symbols[index] == symbol) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int valid_drop_state(void)
 {
     unsigned int index;
@@ -106,14 +118,13 @@ static int valid_drop_state(void)
             drop->speed < SPEED_MIN_PCT || drop->speed > 100 ||
             drop->advance < 0 || drop->advance > 99 ||
             drop->head_color < 0x09 || drop->head_color > 0x0F ||
-            drop->head_symbol < 33 || drop->head_symbol > 126) {
+            !valid_symbol(drop->head_symbol)) {
             return 0;
         }
 
         for (symbol_index = 0; symbol_index < drop->trail_count;
              ++symbol_index) {
-            if (drop->trail_symbols[symbol_index] < 33 ||
-                drop->trail_symbols[symbol_index] > 126) {
+            if (!valid_symbol(drop->trail_symbols[symbol_index])) {
                 return 0;
             }
         }
@@ -144,13 +155,24 @@ static void test_random_ranges(void)
 
 static void test_symbols(void)
 {
+    static const unsigned char expected[] = {
+        1, 2, 3, 4, 5, 6, 11, 12, 14, 15, 16, 17, 18, 20, 21, 30, 31,
+        155, 156, 157, 158, 159, 168, 170, 171, 172, 174, 175,
+        224, 225, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236,
+        237, 238, 239, 240, 241, 242, 243, 244, 245, 246, 247, 248, 251, 252
+    };
     int index;
 
-    check(symbol_count == 94, "symbol count");
+    check(symbol_count == sizeof(expected) / sizeof(expected[0]),
+          "symbol count");
+    begin_random_script();
     for (index = 0; index < symbol_count; ++index) {
-        check((unsigned char)symbols[index] == index + 33,
-              "printable ASCII symbol sequence");
+        check(symbols[index] == expected[index], "curated CP437 sequence");
+        expect_random(0, symbol_count - 1, index);
+        check(random_symbol() == expected[index],
+              "CP437 random selection preserves unsigned byte");
     }
+    end_random_script();
 }
 
 static void test_growth_and_capacity(void)
@@ -465,19 +487,19 @@ static void prepare_mutation_drops(int count)
         drop->trail_count = 3;
         drop->speed = 50;
         drop->advance = 0;
-        drop->head_symbol = 'Z';
+        drop->head_symbol = symbols[54];
         drop->head_color = 0x0D;
         for (trail_index = 0; trail_index < 3; ++trail_index) {
-            drop->trail_symbols[trail_index] = 'A';
+            drop->trail_symbols[trail_index] = symbols[0];
         }
     }
 }
 
-static void expect_mutation(int first, int last, int index, int old_symbol)
+static void expect_mutation(int first, int last, int index, int old_index)
 {
     expect_random(first, last, index);
-    expect_random(0, symbol_count - 1, old_symbol - 33);
-    expect_random(0, symbol_count - 1, 'B' - 33);
+    expect_random(0, symbol_count - 1, old_index);
+    expect_random(0, symbol_count - 1, 28);
 }
 
 static void test_trail_mutation(void)
@@ -512,19 +534,19 @@ static void test_trail_mutation(void)
     for (index = 0; index < 2; ++index) {
         expect_random(0, 14 - index, 0);
         expect_random(1, 100, index == 0 ? 1 : 5);
-        expect_mutation(0, 2, 2, 'A');
+        expect_mutation(0, 2, 2, 0);
     }
     mutate_trails();
     end_random_script();
     check(pending_write_count == 2 &&
-          drops[0].trail_symbols[2] == 'B' &&
-          drops[14].trail_symbols[2] == 'B' &&
-          drops[1].trail_symbols[2] == 'A',
+          drops[0].trail_symbols[2] == symbols[28] &&
+          drops[14].trail_symbols[2] == symbols[28] &&
+          drops[1].trail_symbols[2] == symbols[0],
           "selection without replacement and inclusive probability bounds");
     drops_draw();
-    check(test_screen[7][0][0] == 'B' &&
+    check(test_screen[7][0][0] == symbols[28] &&
           test_screen[7][0][1] == 0x05 &&
-          drops[0].head_symbol == 'Z',
+          drops[0].head_symbol == symbols[54],
           "mutation changes trail symbol and preserves color and head");
 
     prepare_mutation_drops(10);
@@ -538,21 +560,21 @@ static void test_trail_mutation(void)
     prepare_mutation_drops(1);
     drops[0].row = 26;
     begin_random_script();
-    expect_mutation(1, 2, 1, 'A');
+    expect_mutation(1, 2, 1, 0);
     mutate_trail(&drops[0]);
     end_random_script();
     check(pending_write_count == 1 && pending_writes[0].row == 24 &&
-          drops[0].trail_symbols[0] == 'A',
+          drops[0].trail_symbols[0] == symbols[0],
           "offscreen head restricts mutation to visible trail");
 
     prepare_mutation_drops(1);
     drops[0].row = 2;
     begin_random_script();
-    expect_mutation(0, 1, 1, 'A');
+    expect_mutation(0, 1, 1, 0);
     mutate_trail(&drops[0]);
     end_random_script();
     check(pending_writes[0].row == 0 &&
-          drops[0].trail_symbols[2] == 'A',
+          drops[0].trail_symbols[2] == symbols[0],
           "mutation excludes trail above screen");
 
     prepare_mutation_drops(1);
@@ -575,14 +597,14 @@ static void test_trail_mutation(void)
     begin_random_script();
     expect_random(0, 9, 0);
     expect_random(1, 100, 1);
-    expect_mutation(0, 2, 0, 'A');
+    expect_mutation(0, 2, 0, 0);
     drops_update();
     end_random_script();
     check(drops[0].row == 10 && drops[0].advance == 50 &&
           pending_write_count == 1,
           "rain off and stationary drops still mutate each tick");
     drops_draw();
-    check(test_screen[9][0][0] == 'B' &&
+    check(test_screen[9][0][0] == symbols[28] &&
           test_screen[9][0][1] == 0x05,
           "tick mutation reaches video queue");
 
@@ -590,18 +612,18 @@ static void test_trail_mutation(void)
     drops_request_quit();
     drops[0].speed = 100;
     begin_random_script();
-    expect_random(0, symbol_count - 1, 'C' - 33);
+    expect_random(0, symbol_count - 1, 29);
     expect_random(0, 9, 0);
     expect_random(1, 100, 1);
-    expect_mutation(0, 2, 0, 'Z');
+    expect_mutation(0, 2, 0, 54);
     drops_update();
     end_random_script();
     drops_draw();
-    check(drops[0].row == 11 && drops[0].trail_symbols[0] == 'B' &&
-          drops[0].head_symbol == 'C' &&
-          test_screen[10][0][0] == 'B' &&
+    check(drops[0].row == 11 && drops[0].trail_symbols[0] == symbols[28] &&
+          drops[0].head_symbol == symbols[29] &&
+          test_screen[10][0][0] == symbols[28] &&
           test_screen[10][0][1] == 0x05 &&
-          test_screen[11][0][0] == 'C' &&
+          test_screen[11][0][0] == symbols[29] &&
           test_screen[11][0][1] == 0x0D,
           "mutation follows movement and continues during deferred quit");
 
@@ -631,13 +653,13 @@ static void test_trail_mutation(void)
     }
     begin_random_script();
     for (index = 0; index < MAX_DROPS; ++index) {
-        expect_random(0, symbol_count - 1, 'C' - 33);
+        expect_random(0, symbol_count - 1, 29);
     }
     count = (MAX_DROPS + 5) / 10;
     for (index = 0; index < count; ++index) {
         expect_random(0, MAX_DROPS - index - 1, 0);
         expect_random(1, 100, 1);
-        expect_mutation(0, 2, 0, 'Z');
+        expect_mutation(0, 2, 0, 54);
     }
     drops_update();
     end_random_script();
@@ -654,7 +676,7 @@ static void test_trail_mutation(void)
         expect_random(TRAIL_MIN, TRAIL_MAX, TRAIL_MIN);
         expect_random(SPEED_MIN_PCT, 100, 100);
         expect_random(0, 99, 0);
-        expect_random(0, symbol_count - 1, 'Z' - 33);
+        expect_random(0, symbol_count - 1, 54);
     }
     drops_update();
     end_random_script();
