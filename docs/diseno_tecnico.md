@@ -6,7 +6,7 @@
 | Lenguaje | C (C89); extensiones de Open Watcom solo si son necesarias |
 | Plataforma destino | MS-DOS de 16 bits, modo real, CPU 8088 y adaptador CGA |
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
-| Estado | Fase 4 completada; lógica de gotas y aleatoriedad implementadas |
+| Estado | Fase 5 completada; animación integrada en el bucle principal |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
 ---
@@ -86,9 +86,10 @@ while (!quit) {
   teclado en todo momento (también entre ticks).
 - La lectura del teclado no es bloqueante: se consulta si hay tecla
   disponible (BIOS INT 16h, función 01h) y solo entonces se lee (función 00h).
-- La fase actual inicializa el vídeo, instala los handlers de interrupción,
-  descarta las teclas pendientes y sondea teclado y temporizador hasta recibir
-  una tecla. La integración del dibujado de gotas se realiza en la fase 5.
+- La fase actual inicializa el vídeo, los manejadores de interrupción, el
+  generador aleatorio y las gotas; descarta las teclas pendientes y, en cada
+  tick, dibuja el estado actual y calcula el siguiente estado mientras sigue
+  sondeando el teclado.
 - El stub de los handlers es una rutina 8086 mínima en `kbdstub.asm`: un
   `iret` sin prólogo C evita cargar segmentos no reubicables en el `.COM`.
   El segmento del vector se obtiene en ejecución; los offsets y vectores

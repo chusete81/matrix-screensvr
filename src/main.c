@@ -1,5 +1,7 @@
 #include "config.h"
+#include "drops.h"
 #include "keyboard.h"
+#include "rng.h"
 #include "timer.h"
 #include "video.h"
 
@@ -16,11 +18,16 @@ void main(void)
     video_init();
     keyboard_init();
     keyboard_clear();
+    rng_seed();
+    drops_init();
     timer_start(TICK_HZ);
 
     quit = 0;
     while (!quit) {
-        timer_tick_pending();
+        if (timer_tick_pending()) {
+            drops_draw();
+            drops_update();
+        }
         if (keyboard_has_key()) {
             quit = handle_key(keyboard_read_key());
         }

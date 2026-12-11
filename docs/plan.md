@@ -144,6 +144,10 @@ creación definidos.
 **Salida / comprobación:** `MATRIX.COM` completo que muestra lluvia verde,
 continúa hasta una tecla y sale limpiando la pantalla y mostrando el cursor.
 
+**Cierre de fase 5:** completada. `main.c` inicializa el generador aleatorio
+y el estado de gotas, usa el temporizador para dibujar y actualizar cada tick,
+y conserva el sondeo no bloqueante del teclado.
+
 ## Fase 6: Validación en DOSBox-X y documentación
 
 - Ejecutar `wmake`, `wmake DEBUG=1`, `wmake clean` y `wmake run`.

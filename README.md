@@ -3,9 +3,8 @@
 Protector de pantalla estilo *Matrix* para MS-DOS en modo texto: símbolos
 ASCII caen por la pantalla como gotas de lluvia verde.
 
-> **Estado:** fase 4 completada. Vídeo, teclado, temporizador, aleatoriedad y
-> estado de gotas están implementados; la animación se integrará en la fase
-> siguiente.
+> **Estado:** fase 5 completada. La animación integrada muestra la lluvia de
+> gotas verde y termina limpiamente al pulsar cualquier tecla.
 > La especificación está en
 > [`docs/diseno_tecnico.md`](docs/diseno_tecnico.md).
 
