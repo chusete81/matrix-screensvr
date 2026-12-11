@@ -6,7 +6,7 @@
 
 #define SCREEN_WIDTH 80
 #define SCREEN_HEIGHT 25
-#define MAX_DROPS (100 * (100 + DENSITY_TOLERANCE_PCT) / 100)
+#define MAX_DROPS (DENSITY_MAX * (100 + DENSITY_TOLERANCE_PCT) / 100)
 #define MAX_PENDING_WRITES (MAX_DROPS * 4)
 
 struct drop {
@@ -140,6 +140,18 @@ void drops_init(void)
 {
     drop_count = 0;
     pending_write_count = 0;
+    density = DENSITY;
+}
+
+void drops_adjust_density(int delta)
+{
+    if (delta > DENSITY_MAX - density) {
+        density = DENSITY_MAX;
+    } else if (delta < DENSITY_MIN - density) {
+        density = DENSITY_MIN;
+    } else {
+        density += delta;
+    }
 }
 
 void drops_draw(void)

@@ -9,6 +9,11 @@
 | Estado | Fase 6 completada; compilación, pruebas lógicas y lluvia validadas en DOSBox-X |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
+**Iteración 2:** fase 1 implementada (densidad con arriba/abajo); fases 2-4
+pendientes. Actualmente, cualquier otra tecla provoca la salida.
+Las diferencias previstas se detallan en «Controles interactivos».
+El plan de implementación está en `docs\plan2.md`.
+
 ---
 
 ## Objetivo y alcance inicial
@@ -107,8 +112,115 @@ Toda tecla pulsada se entrega a una única función,
   frecuencia...) para cambiar el comportamiento en pantalla.
 - Devuelve distinto de cero si el programa debe terminar.
 
-**Versión inicial:** cualquier tecla provoca la salida. Las teclas especiales
-y sus acciones se definirán en otra iteración.
+**Versión inicial (fase 6):** cualquier tecla provocaba la salida.
+**Estado actual (iteración 2, fase 1):** arriba/abajo se consumen y ajustan
+la densidad sin salir. Cualquier otra tecla conserva la salida limpia.
+Las demás acciones de «Controles interactivos» siguen pendientes.
+
+## Controles interactivos (iteración 2, implementación parcial)
+
+Las decisiones de esta sección sustituyen las limitaciones de la versión
+inicial cuando se implemente esta iteración. No se añaden mensajes, menús ni
+indicadores en pantalla. El teclado sigue siendo no bloqueante y se atiende
+también entre ticks. Solo el apartado 1 está implementado; `+`, `-`,
+`c`, `C` y espacio todavía provocan la salida.
+
+| Tecla | Acción | Estado inicial | Límites / secuencia |
+|-------|--------|----------------|--------------------|
+| Flecha arriba | `density = clamp(density + 5, 1, 100)` | 50 | 1-100 |
+| Flecha abajo | `density = clamp(density - 5, 1, 100)` | 50 | 1-100 |
+| `+` | `tick_hz = clamp(tick_hz + 1, 1, 18)` | 8 Hz | 1-18 Hz |
+| `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 8 Hz | 1-18 Hz |
+| `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
+| Espacio | Alternar `rain_enabled` | ON | ON / OFF |
+| Cualquier otra | Salida por el camino de limpieza normal | — | Incluye Esc, Ctrl+C y Ctrl+Break |
+
+Cada evento leído del BIOS aplica una acción. Se acepta la repetición
+automática del teclado, sin antirrebote ni temporización propia; mantener
+espacio o `c` puede producir varias alternancias o cambios. Alcanzar un
+límite no convierte una tecla de control en tecla de salida.
+
+### 1. Flechas arriba/abajo: densidad
+
+**Implementado.** `handle_key()` delega en
+`drops_adjust_density(int delta)`, que conserva el estado privado y satura
+antes de sumar para evitar desbordamiento incluso con deltas extremos.
+`drops_init()` restablece la densidad al valor `DENSITY`.
+
+- Se conservan el valor inicial 50, el rango inclusivo 1-100 y la tolerancia
+  superior `DENSITY_TOLERANCE_PCT` del 10 %. El límite 100 corresponde al
+  objetivo, no al número máximo de gotas (110 con la tolerancia actual).
+- El salto es una suma o resta de 5 seguida de saturación, no un redondeo a
+  múltiplos de 5: `5 -> 1 -> 6` al bajar y después subir; `96 -> 100`.
+- La nueva densidad afecta al cálculo de reposición en la siguiente
+  actualización. No elimina, acelera ni modifica gotas existentes. Si la
+  población supera el nuevo máximo, no se crean gotas hasta que vuelva a
+  haber hueco; las activas terminan normalmente.
+- Se distinguen las flechas por el código BIOS: arriba `4800h`, abajo
+  `5000h` (exploración `48h` / `50h`, ASCII cero). Se mantiene INT 16h
+  clásico, compatible con el PC original; el teclado numérico cuenta como
+  flecha cuando el BIOS lo entrega así. Los caracteres numéricos `8` y `2`
+  no son controles.
+
+### 2. `+` y `-`: frecuencia
+
+- Se conservan 8 Hz iniciales y el rango inclusivo 1-18 Hz; el paso es 1 Hz.
+  Los extremos se saturan, sin vuelta circular.
+- Se reconocen por el byte ASCII (`2Bh` y `2Dh`), tanto en el teclado
+  principal como en el numérico si el BIOS devuelve esos caracteres.
+  `=` y `_` no son equivalentes.
+- El cambio se comunica a `timer_set_hz()` sin parar ni reiniciar el
+  temporizador. Se conservan el acumulador y la referencia al último tick
+  BIOS; la nueva frecuencia se usa al procesar el siguiente tick BIOS.
+- Cambia el ritmo de toda la animación, incluidas las gotas existentes,
+  manteniendo sus velocidades porcentuales. No se modifica el PIT y se
+  conserva la aproximación temporal de ~18,2 Hz del BIOS.
+
+### 3. `c` / `C`: color de las nuevas gotas
+
+Se aceptan ambas mayúsculas/minúsculas por ASCII. El color inicial sigue
+siendo verde intenso; la primera pulsación selecciona cian intenso.
+
+| Orden cíclico | Cabeza brillante | Atributo de cabeza | Atributo de rastro |
+|---------------|------------------|--------------------|-------------------|
+| Inicial | Verde intenso | `0x0A` | `0x02` |
+| 2 | Cian intenso | `0x0B` | `0x03` |
+| 3 | Rojo intenso | `0x0C` | `0x04` |
+| 4 | Magenta intenso | `0x0D` | `0x05` |
+| 5 | Amarillo | `0x0E` | `0x06` |
+| 6 | Blanco intenso | `0x0F` | `0x07` |
+| 7 | Azul intenso | `0x09` | `0x01` |
+
+Después de azul se vuelve a verde. Se excluye `0x08` (gris oscuro) porque
+su rastro sería negro, invisible sobre el fondo. Todos los atributos
+mantienen fondo negro y parpadeo desactivado.
+
+El rastro se calcula siempre como `head_color - 0x08`: no es un parámetro
+independiente. Cada gota captura el color de cabeza seleccionado al crearse
+y lo conserva durante toda su vida; sus futuros pasos también usan ese
+color y su rastro derivado. No se recolorean gotas anteriores ni escrituras
+ya encoladas. «Nueva» se refiere a la creación lógica, no al momento del
+primer dibujado: una gota creada antes de pulsar `c` conserva su color
+aunque todavía no se haya mostrado.
+
+### 4. Espacio: lluvia ON/OFF
+
+- `rain_enabled` comienza en ON. Cada espacio (ASCII `20h`) alterna ON/OFF.
+- OFF impide exclusivamente crear gotas nuevas. Las gotas existentes se
+  dibujan, avanzan y borran normalmente hasta desaparecer; el temporizador,
+  el teclado y el bucle principal siguen activos aunque la pantalla quede
+  vacía. No es una pausa de la animación.
+- Las gotas y escrituras ya preparadas antes del cambio a OFF se conservan,
+  incluido el posible primer dibujado de una gota ya creada.
+- Densidad, Hz y color siguen siendo modificables en OFF. Volver a ON
+  conserva esos valores y reanuda el algoritmo normal de creación en la
+  siguiente actualización, sin reinicializar ni forzar una población.
+- Cualquier tecla no asignada sigue permitiendo salir en ambos estados.
+
+Los pasos y límites se centralizarán en `src\config.h`. El estado de
+densidad, color seleccionado y habilitación de creación quedará encapsulado
+en el módulo de gotas; el temporizador conservará su frecuencia efectiva.
+`handle_key()` coordinará las acciones sin acceder a hardware directamente.
 
 ## Animación
 
@@ -139,7 +251,8 @@ su rastro se va formando a medida que avanza.
 
 Cada gota guarda, como mínimo: columna, fila de la cabeza, longitud de
 rastro, número de filas de rastro ya dibujadas, velocidad y acumulador de
-avance.
+avance. En la iteración 2 guardará además el atributo de cabeza capturado
+al crearla; el atributo de rastro se derivará de él.
 
 **Interacción entre gotas:** pueden coexistir varias gotas en la misma
 columna. No hay detección de colisiones: la que escribe después sobrescribe
@@ -230,11 +343,12 @@ los solapamientos ni regenerar símbolos que ya estaban en el rastro.
 El resultado es una subida progresiva desde 0 al arrancar y una población
 que oscila por debajo de `max_drops`, normalmente cerca de la densidad.
 
-La tabla de gotas será estática, dimensionada para el peor caso:
-`MAX_DROPS = 100 * (100 + DENSITY_TOLERANCE_PCT) / 100` = 110 gotas.
+La tabla de gotas es estática, dimensionada para el peor caso:
+`MAX_DROPS = DENSITY_MAX * (100 + DENSITY_TOLERANCE_PCT) / 100` = 110 gotas.
 
-En la versión inicial la densidad es fija; más adelante se podrá modificar
-mediante teclas a través del manejador de teclado.
+La fase 1 de la iteración 2 permite ajustar la densidad con flechas sin
+eliminar gotas. Condicionar la creación a lluvia ON sigue pendiente de
+la fase 4, según «Controles interactivos».
 
 ## Temporizador de animación
 
@@ -247,8 +361,8 @@ controlada mediante la variable `int tick_hz`:
 | Valor inicial | 8 Hz |
 
 En cada tick el programa redibuja la pantalla con el estado actual y calcula
-el siguiente estado para el próximo redibujado. En la versión inicial la
-frecuencia es fija; más adelante podrá modificarse mediante teclas.
+el siguiente estado para el próximo redibujado. En la versión inicial implementada la
+frecuencia es fija; la iteración 2 añade su ajuste con `+` / `-`.
 
 ### Aislamiento del temporizador
 
@@ -288,8 +402,8 @@ fotogramas irregulares.
 
 ## Colores
 
-Los dos colores están definidos en un par de variables independientes,
-`head_color` y `trail_color`, y no dispersos por el código de animación.
+La versión inicial implementada usa las constantes `HEAD_COLOR` y
+`TRAIL_COLOR` de `src\config.h`, no variables independientes.
 
 | Uso | Primer plano | Fondo | Atributo |
 |-----|--------------|-------|----------|
@@ -298,8 +412,10 @@ Los dos colores están definidos en un par de variables independientes,
 
 No se utilizará parpadeo. En CGA con monitor RGB estos atributos representan
 los verdes previstos; en monitores monocromos o de vídeo compuesto la
-apariencia puede ser distinta. Más adelante se podrán cambiar mediante teclas
-a través del manejador de teclado.
+apariencia puede ser distinta. En la iteración 2, `HEAD_COLOR` será el valor
+inicial del selector; `TRAIL_COLOR` dejará de ser configurable de forma
+independiente y se derivará restando `0x08`. Cada gota conservará su propio
+color. El ciclo y la tecla se definen en «Controles interactivos».
 
 ## Conjunto de símbolos configurable
 
@@ -336,18 +452,28 @@ contaría como símbolo.
 Todos se centralizan en `src\config.h` (constantes) y en las definiciones de
 las variables de estado, con un comentario que explique su uso.
 
-| Nombre | Tipo | Rango | Inicial | Modificable en ejecución (futuro) |
+| Nombre | Tipo previsto | Rango | Inicial | Modificable en ejecución (iteración 2) |
 |--------|------|-------|---------|-----------------------------------|
 | `density` | variable `int` | 1-100 | 50 | Sí |
 | `tick_hz` | variable `int` | 1-18 | 8 | Sí |
-| `head_color` | variable | atributo CGA | `0x0A` | Sí |
-| `trail_color` | variable | atributo CGA | `0x02` | Sí |
+| `head_color` | selección para nuevas gotas y copia por gota | `0x09`-`0x0F`, ciclo desde verde | `0x0A` | Sí, solo selección |
+| `trail_color` | valor derivado, no configurable independiente | `head_color - 0x08` | `0x02` | Indirectamente |
+| `rain_enabled` | estado booleano `int` | 0 / 1 | 1 (ON) | Sí |
+| `DENSITY_MIN` / `DENSITY_MAX` | constantes implementadas | 1 / 100 | 1 / 100 | No |
+| `DENSITY_STEP` | constante implementada | 5 | 5 | No |
+| `TICK_HZ_MIN` / `TICK_HZ_MAX` | constantes nuevas | 1 / 18 | 1 / 18 | No |
+| `TICK_HZ_STEP` | constante nueva | 1 | 1 | No |
+| `COLOR_BRIGHT_OFFSET` | constante nueva | `0x08` | `0x08` | No |
 | `symbols` / `symbol_count` | array `char` / `int` | ASCII 33-126 | 94 símbolos | No |
 | `DENSITY_TOLERANCE_PCT` | constante | ≥ 0 | 10 | No |
 | `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
 | `TRAIL_MIN` | constante | ≥ 1 | 3 | No |
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 25 | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |
+
+`DENSITY`, `TICK_HZ` y `HEAD_COLOR` seguirán definiendo los valores
+iniciales; no los pasos ni el estado mutable. La tabla describe el destino
+de la iteración 2; solo el ajuste de densidad está implementado.
 
 ## Generador aleatorio
 
@@ -403,7 +529,8 @@ matrix-screensvr\
 ├── README.md
 ├── AGENTS.md
 ├── docs\
-│   └── diseno_tecnico.md
+│   ├── diseno_tecnico.md
+│   └── plan2.md       controles interactivos
 ├── src\               solo código fuente; nunca se generan ficheros aquí
 │   ├── main.c         bucle principal, inicio, salida y handle_key
 │   ├── config.h       constantes y valores iniciales configurables
@@ -441,6 +568,8 @@ Objetivos del `makefile`:
   `target\MATRIX.COM`.
 - `run`: compila si hace falta y lanza `MATRIX.COM` en DOSBox-X. Al
   terminar el programa, DOSBox-X se cierra automáticamente.
+- `test`: compila y ejecuta `PHASE4.COM` y `CONTROLS.COM` en DOSBox-X;
+  exige `PASS` en ambos informes de `target\`.
 - `clean`: elimina `target\`.
 
 Variante de depuración: `wmake DEBUG=1` compila sin optimizar y con
@@ -487,6 +616,14 @@ Ctrl+C/Ctrl+Break no se probaron de forma independiente. Las pruebas en
 emulador tampoco confirman rendimiento ni ausencia de nieve en una tarjeta
 CGA real; estos y los casos extremos quedan pendientes.
 
+**Validación de iteración 2, fase 1:** builds limpios optimizado y
+`DEBUG=1`; `wmake test` dio `PASS` en `PHASE4.TXT` y `CONTROLS.TXT` en ambas
+variantes. Se comprobaron saltos, saturación, deltas extremos, reinicio de
+densidad, capacidad de 110, conservación y descenso natural de población,
+reanudación de creación y despacho de teclas sin modificar el bucle.
+Las pruebas llaman al manejador real con códigos BIOS; no sustituyen una
+prueba interactiva de flechas ni de Ctrl+C/Ctrl+Break físicos en el emulador.
+
 ## Documentación del repositorio
 
 - `README.md`: descripción, requisitos, compilación, ejecución y
@@ -494,6 +631,8 @@ CGA real; estos y los casos extremos quedan pendientes.
 - `AGENTS.md`: guía para agentes de IA (estructura, convenciones, build,
   prueba en DOSBox-X).
 - `docs\diseno_tecnico.md`: este documento.
+- `docs\plan2.md`: plan incremental y criterios de aceptación de los controles
+  interactivos (iteración 2).
 
 El repositorio git lo inicializa el usuario; los agentes no deben ejecutar
 `git init`.
@@ -505,11 +644,33 @@ El repositorio git lo inicializa el usuario; los agentes no deben ejecutar
 ## Preguntas para la siguiente iteración
 
 No quedan preguntas abiertas que bloqueen la implementación de la versión
-inicial. Pendientes para iteraciones futuras:
+inicial ni de los controles de la iteración 2. Se han confirmado el ciclo
+de siete colores, `c`/`C`, salida con teclas no asignadas, reducción natural
+de población y OFF sin congelación. Pendientes fuera de esta iteración:
 
-1. Teclas especiales y sus acciones (colores, densidad, frecuencia).
-2. Objetivos de prueba más exigentes (rendimiento, casos extremos).
-3. Versión mínima de MS-DOS.
+1. Validación de rendimiento y nieve en CGA real.
+2. Versión mínima de MS-DOS.
+
+## Criterios de aceptación de la iteración 2
+
+- Cada control cumple su fila de la tabla y no provoca la salida, incluso
+  en los límites o con lluvia OFF.
+- Densidad: saltos saturados de 5, incluidos `5 -> 1 -> 6` y `96 -> 100`;
+  nunca se borran gotas anticipadamente para reducir población.
+- Frecuencia: saltos saturados de 1 entre 1 y 18 Hz, sin reinicio del
+  acumulador ni del estado de las gotas.
+- Colores: siete cambios devuelven al verde; todos los rastros son el color
+  de su propia cabeza menos `0x08`, sin recolorear gotas previas ni la cola
+  de escrituras pendiente.
+- OFF: cero creaciones tras procesar el espacio; las gotas ya creadas
+  terminan normalmente y sus escrituras pendientes se respetan. ON vuelve
+  a crear según la densidad, manteniendo todos los ajustes.
+- Se conservan el sondeo entre ticks, la repetición BIOS, las reglas de
+  solapamiento y la limpieza de pantalla, cursor y vectores al salir.
+- Se verifican Ctrl+C/Ctrl+Break por separado en DOSBox-X; CGA físico sigue
+  siendo una validación pendiente, no cubierta por el emulador.
+- El código conserva C89, instrucciones 8086/8088, memoria estática y salida
+  del build exclusivamente en `target\`.
 
 ## Criterios de aceptación iniciales
 

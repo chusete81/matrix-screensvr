@@ -7,7 +7,14 @@
 
 static int handle_key(unsigned int key)
 {
-    (void)key;
+    switch (key) {
+    case 0x4800:
+        drops_adjust_density(DENSITY_STEP);
+        return 0;
+    case 0x5000:
+        drops_adjust_density(-DENSITY_STEP);
+        return 0;
+    }
     return 1;
 }
 

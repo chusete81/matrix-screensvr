@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <limits.h>
 
 #include "..\src\drops.c"
 
@@ -163,6 +164,77 @@ static void test_overwrite_order(void)
           "later writes overwrite earlier cells");
 }
 
+static void test_density_adjustment(void)
+{
+    unsigned int index;
+    int ticks;
+    struct drop saved_drop;
+
+    drops_init();
+    check(density == DENSITY, "density starts at configured value");
+    check(MAX_DROPS == 110, "configured capacity remains one hundred ten");
+    drops_adjust_density(DENSITY_STEP);
+    check(density == 55, "density increases by five");
+    drops_init();
+    drops_adjust_density(-DENSITY_STEP);
+    check(density == 45, "density decreases by five");
+
+    density = 5;
+    drops_adjust_density(-DENSITY_STEP);
+    check(density == 1, "density clamps at one");
+    drops_adjust_density(DENSITY_STEP);
+    check(density == 6, "density increases from one without rounding");
+    density = 96;
+    drops_adjust_density(DENSITY_STEP);
+    check(density == 100, "density clamps at one hundred");
+    drops_adjust_density(DENSITY_STEP);
+    check(density == 100, "density stays at upper limit");
+    drops_adjust_density(INT_MIN);
+    check(density == DENSITY_MIN, "minimum delta clamps without overflow");
+    drops_adjust_density(-DENSITY_STEP);
+    check(density == DENSITY_MIN, "density stays at lower limit");
+    drops_adjust_density(INT_MAX);
+    check(density == DENSITY_MAX, "maximum delta clamps without overflow");
+    drops_adjust_density(0);
+    check(density == DENSITY_MAX, "zero delta preserves density");
+
+    drops_init();
+    for (index = 0; index < MAX_DROPS; ++index) {
+        create_drop();
+        drops[index].row = 0;
+        drops[index].speed = 100;
+    }
+    saved_drop = drops[0];
+    drops_adjust_density(-DENSITY_MAX);
+    check(drop_count == MAX_DROPS, "density reduction preserves population");
+    check(pending_write_count == MAX_DROPS,
+          "density reduction preserves pending writes");
+    check(drops[0].row == saved_drop.row &&
+          drops[0].speed == saved_drop.speed &&
+          drops[0].advance == saved_drop.advance &&
+          drops[0].head_symbol == saved_drop.head_symbol,
+          "density reduction preserves drop state");
+    drops_draw();
+    drops_update();
+    check(drop_count == MAX_DROPS, "excess drops are not removed early");
+    check(drops[0].row == 1, "excess drops continue moving");
+    drops_draw();
+    for (ticks = 0; ticks < SCREEN_HEIGHT + TRAIL_MAX + 1; ++ticks) {
+        drops_update();
+        drops_draw();
+    }
+    check(drop_count <= 1, "excess population drains naturally");
+    drops_init();
+    create_drop();
+    drops[0].row = 0;
+    drops_adjust_density(DENSITY_MAX);
+    drops_update();
+    check(drop_count > 1, "higher density resumes creation");
+    drops_draw();
+    drops_init();
+    check(density == DENSITY, "initialization restores density");
+}
+
 static void test_trail_and_removal(void)
 {
     struct drop *drop;
@@ -225,6 +297,7 @@ void main(void)
     test_random_ranges();
     test_symbols();
     test_growth_and_capacity();
+    test_density_adjustment();
     test_overwrite_order();
     test_trail_and_removal();
 

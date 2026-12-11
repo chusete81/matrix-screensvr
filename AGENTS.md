@@ -11,6 +11,10 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
 - Fase actual: fase 6 completada; animación integrada y validada en DOSBox-X.
   La salida deja pantalla limpia y cursor visible; Ctrl+C/Ctrl+Break y CGA
   físico todavía no se han validado.
+- Iteración 2: fase 1 implementada; arriba/abajo ajustan la densidad con
+  saturación (1-100, paso 5); cualquier otra tecla sale. Fases 2-4 pendientes.
+  Plan en `docs\plan2.md`. Builds limpios normal/depuración y pruebas de
+  gotas/despacho con `PASS` en DOSBox-X; flechas interactivas pendientes.
 
 ## Convenciones
 

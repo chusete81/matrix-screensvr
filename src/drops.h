@@ -2,6 +2,7 @@
 #define DROPS_H
 
 void drops_init(void);
+void drops_adjust_density(int delta);
 void drops_draw(void);
 void drops_update(void);
 

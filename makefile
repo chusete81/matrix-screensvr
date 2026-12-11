@@ -1,6 +1,8 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
 PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
+CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
+CONTROLS_OBJECTS = $(TARGET_DIR)\controls.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj
 
 OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
 
@@ -18,7 +20,7 @@ $(TARGET): $(OBJECTS)
 $(TARGET_DIR):
 	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)
 
-$(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h
+$(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h src\drops.h src\keyboard.h src\rng.h src\timer.h src\video.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=main.obj ..\src\main.c
 
 $(TARGET_DIR)\config.obj: $(TARGET_DIR) src\config.c src\config.h
@@ -42,19 +44,27 @@ $(TARGET_DIR)\rng.obj: $(TARGET_DIR) src\rng.c src\rng.h
 $(TARGET_DIR)\drops.obj: $(TARGET_DIR) src\drops.c src\drops.h src\config.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=drops.obj ..\src\drops.c
 
-$(TARGET_DIR)\phase4.obj: $(TARGET_DIR) tests\phase4.c src\drops.c src\config.h src\rng.h src\video.h
+$(TARGET_DIR)\phase4.obj: $(TARGET_DIR) tests\phase4.c src\drops.c src\drops.h src\config.h src\rng.h src\video.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=phase4.obj ..\tests\phase4.c
 
 $(PHASE4_TEST): $(TARGET_DIR)\phase4.obj $(TARGET_DIR)\rng.obj
 	wlink system com name $(PHASE4_TEST) file {$(TARGET_DIR)\phase4.obj $(TARGET_DIR)\rng.obj} option quiet
 
+$(TARGET_DIR)\controls.obj: $(TARGET_DIR) tests\controls.c src\main.c src\drops.c src\drops.h src\config.h src\keyboard.h src\rng.h src\timer.h src\video.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=controls.obj ..\tests\controls.c
+
+$(CONTROLS_TEST): $(CONTROLS_OBJECTS)
+	wlink system com name $(CONTROLS_TEST) file {$(CONTROLS_OBJECTS)} option quiet
+
 run: $(TARGET) .SYMBOLIC
 	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "MATRIX.COM"
 
-test: $(PHASE4_TEST) .SYMBOLIC
+test: $(PHASE4_TEST) $(CONTROLS_TEST) .SYMBOLIC
 	@if exist $(TARGET_DIR)\PHASE4.TXT del $(TARGET_DIR)\PHASE4.TXT
-	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "PHASE4.COM"
+	@if exist $(TARGET_DIR)\CONTROLS.TXT del $(TARGET_DIR)\CONTROLS.TXT
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "PHASE4.COM" -c "CONTROLS.COM"
 	@findstr /x "PASS" $(TARGET_DIR)\PHASE4.TXT > nul
+	@findstr /x "PASS" $(TARGET_DIR)\CONTROLS.TXT > nul
 
 clean: .SYMBOLIC
 	@if exist $(TARGET_DIR) rmdir /s /q $(TARGET_DIR)
