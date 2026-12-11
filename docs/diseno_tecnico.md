@@ -381,6 +381,7 @@ superior definido por constante:
 | Constante | Valor inicial | Significado |
 |-----------|---------------|-------------|
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido (%) sobre la densidad |
+| `SPAWN_MAX_PCT` | 10 | Máximo de altas por tick (% de la densidad, mínimo 1) |
 
 El programa arranca con **0 gotas**. En cada tick, al calcular el siguiente
 estado:
@@ -393,8 +394,10 @@ estado:
    (aritmética entera; se admite la imprecisión del redondeo con
    densidades bajas).
 3. `missing = max_drops - alive`.
-4. Si lluvia está ON y `missing > 0`, se crean `random_range(1, missing)`
-   gotas en este tick.
+4. Si lluvia está ON y `missing > 0`, se limita
+   `missing` a `max(1, density * SPAWN_MAX_PCT / 100)` y se crean
+   `random_range(1, missing)` gotas en este tick (así la densidad objetivo
+   se alcanza gradualmente, en varios ticks).
    Si no, no se crea ninguna.
 5. Cada gota nueva recibe columna, fila inicial, longitud de rastro,
    velocidad y acumulador de avance aleatorios.
@@ -535,6 +538,7 @@ las variables de estado, con un comentario que explique su uso.
 | `COLOR_BRIGHT_OFFSET` | constante implementada | `0x08` | `0x08` | No |
 | `symbols` / `symbol_count` | array `const unsigned char` / `int` calculado con `sizeof` | Selección CP437 | 55 símbolos | No |
 | `DENSITY_TOLERANCE_PCT` | constante | ≥ 0 | 10 | No |
+| `SPAWN_MAX_PCT` | constante | ≥ 1 | 10 | No |
 | `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
 | `TRAIL_MIN` | constante | ≥ 1 | 3 | No |
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 25 | No |
@@ -799,7 +803,8 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   avance inicial aleatorio (0-99) y longitud de rastro aleatoria en
   `[TRAIL_MIN, TRAIL_MAX]` (sin contar la cabeza).
 - Se arranca con 0 gotas; en cada tick se crean entre 1 y `missing` gotas
-  nuevas, con `missing = density * (100 + DENSITY_TOLERANCE_PCT) / 100 - alive`.
+  nuevas, con `missing = density * (100 + DENSITY_TOLERANCE_PCT) / 100 - alive`
+  limitado a `max(1, density * SPAWN_MAX_PCT / 100)`.
 - Los símbolos son los 55 glifos CP437 seleccionados en el array constante
   `symbols`, con su tamaño calculado automáticamente en `symbol_count`.
 - La animación avanza con un temporizador de 1-18 Hz (12 Hz inicial),

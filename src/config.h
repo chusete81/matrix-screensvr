@@ -6,6 +6,7 @@
 #define DENSITY_MAX 100
 #define DENSITY_STEP 5
 #define DENSITY_TOLERANCE_PCT 10
+#define SPAWN_MAX_PCT 10
 #define SPEED_MIN_PCT 50
 #define TRAIL_MIN 3
 #define TRAIL_MAX 25

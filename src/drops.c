@@ -267,6 +267,7 @@ void drops_update(void)
     unsigned int index;
     int maximum;
     int missing;
+    int limit;
     int alive;
     int new_count;
     int new_index;
@@ -297,6 +298,15 @@ void drops_update(void)
     missing = maximum - alive;
     if (missing <= 0) {
         return;
+    }
+
+    /* Limita las altas por tick para llegar a la densidad de forma gradual. */
+    limit = density * SPAWN_MAX_PCT / 100;
+    if (limit < 1) {
+        limit = 1;
+    }
+    if (missing > limit) {
+        missing = limit;
     }
 
     new_count = random_range(1, missing);
