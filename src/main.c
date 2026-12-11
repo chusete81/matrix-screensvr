@@ -1,3 +1,6 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "config.h"
 #include "drops.h"
 #include "keyboard.h"
@@ -33,9 +36,16 @@ static int handle_key(unsigned int key)
     return 1;
 }
 
-void main(void)
+int main(int argc, char *argv[])
 {
     int quit;
+
+    if (argc > 1 && strcmp(argv[1], "-v") == 0) {
+        fprintf(stderr,
+                "Matrix screensaver by Chusete (2026) - Build: %s %s\n",
+                __DATE__, __TIME__);
+        return 0;
+    }
 
     video_init();
     keyboard_init();
@@ -58,4 +68,5 @@ void main(void)
     timer_stop();
     keyboard_exit();
     video_shutdown();
+    return 0;
 }

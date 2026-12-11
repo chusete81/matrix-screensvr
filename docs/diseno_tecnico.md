@@ -26,7 +26,9 @@ lluvia de símbolos de Matrix. No se requiere por ahora un programa residente
 Debe funcionar en un 8088 con CGA real, sin depender de instrucciones de CPU
 posteriores ni de prestaciones de EGA/VGA. La pantalla será de texto de 80
 columnas por 25 filas. No se detecta el adaptador de vídeo: se asume CGA o
-compatible. El programa no acepta parámetros por línea de comandos.
+compatible. El parámetro `-v` imprime en `stderr` una línea con la versión,
+el año y la fecha y hora de compilación, y termina sin inicializar la
+animación. Los demás argumentos no alteran el inicio normal.
 
 ## Convenciones de código
 
@@ -744,7 +746,9 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   en `.gitignore`.
 - `wmake run` lanza el programa en DOSBox-X con el perfil CGA/8086 y
   DOSBox-X se cierra al terminar.
-- Al salir no se muestra ningún mensaje.
+- Al salir de la animación no se muestra ningún mensaje; con `-v` se imprime
+  `Matrix screensaver by Chusete (2026) - Build: <fecha> <hora>` en `stderr`
+  y se termina sin iniciar la animación.
 - Todos los parámetros de la tabla de resumen están centralizados y
   documentados.
 - Comentarios del código en español.

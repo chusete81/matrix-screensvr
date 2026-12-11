@@ -49,7 +49,11 @@ código fuente.
 
 ```
 MATRIX
+MATRIX -v
 ```
+
+`MATRIX -v` imprime en la salida de error la versión y la fecha y hora de
+compilación, y termina sin iniciar la animación.
 
 Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 100
 (inicial: 50). Los límites saturan y las gotas existentes terminan su
