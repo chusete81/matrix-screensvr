@@ -131,8 +131,8 @@ también entre ticks.
 |-------|--------|----------------|--------------------|
 | Flecha arriba | `density = clamp(density + 5, 1, 100)` | 50 | 1-100 |
 | Flecha abajo | `density = clamp(density - 5, 1, 100)` | 50 | 1-100 |
-| `+` | `tick_hz = clamp(tick_hz + 1, 1, 18)` | 8 Hz | 1-18 Hz |
-| `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 8 Hz | 1-18 Hz |
+| `+` | `tick_hz = clamp(tick_hz + 1, 1, 18)` | 12 Hz | 1-18 Hz |
+| `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 12 Hz | 1-18 Hz |
 | `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
 | Espacio | Alternar `rain_enabled` | ON | ON / OFF |
 | `q` / `Q` | Pone la lluvia en OFF, fija la frecuencia a `TICK_HZ_MAX` y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
@@ -172,7 +172,7 @@ La frecuencia efectiva solo se almacena en `timer.c` (`timer_frequency`).
 El ajuste satura antes de sumar, evitando desbordamientos con deltas
 extremos, y delega en `timer_set_hz()`.
 
-- Se conservan 8 Hz iniciales y el rango inclusivo 1-18 Hz; el paso es 1 Hz.
+- Se conservan 12 Hz iniciales y el rango inclusivo 1-18 Hz; el paso es 1 Hz.
   Los extremos se saturan, sin vuelta circular.
 - Se reconocen por el byte ASCII (`2Bh` y `2Dh`), tanto en el teclado
   principal como en el numérico si el BIOS devuelve esos caracteres.
@@ -410,7 +410,7 @@ en las fórmulas de este documento):
 | Parámetro | Valor |
 |-----------|-------|
 | Rango permitido | 1 a 18 Hz, ambos incluidos |
-| Valor inicial | 8 Hz |
+| Valor inicial | 12 Hz |
 
 En cada tick el programa redibuja la pantalla con el estado actual y calcula
 el siguiente estado para el próximo redibujado. Desde la fase 2 de la
@@ -778,7 +778,7 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   nuevas, con `missing = density * (100 + DENSITY_TOLERANCE_PCT) / 100 - alive`.
 - Los símbolos son, inicialmente, los ASCII 33-126, en un array `symbols`
   con su tamaño en `symbol_count`.
-- La animación avanza con un temporizador de 1-18 Hz (8 Hz inicial),
+- La animación avanza con un temporizador de 1-18 Hz (12 Hz inicial),
   encapsulado en su propio módulo y basado en el contador de ticks del BIOS.
 - El bucle principal escucha el teclado continuamente y delega cada tecla en
   `handle_key`; en la versión inicial cualquier tecla termina el programa.

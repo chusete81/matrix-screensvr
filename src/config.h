@@ -14,7 +14,7 @@
 #define HEAD_COLOR 0x0A
 #define COLOR_BRIGHT_OFFSET 0x08
 #define TRAIL_COLOR (HEAD_COLOR - COLOR_BRIGHT_OFFSET)
-#define TICK_HZ 8
+#define TICK_HZ 12
 #define TICK_HZ_MIN 1
 #define TICK_HZ_MAX 18
 #define TICK_HZ_STEP 1
