@@ -250,8 +250,9 @@ columna:
   cabeza **no cambia** de símbolo.
 - **Rastro:** celdas por las que ya pasó la cabeza, dibujadas con
   `trail_color`. Al avanzar, la celda que era cabeza conserva su símbolo y
-  pasa a color de rastro. Sus símbolos **no cambian**; permanecen en pantalla
-  hasta que el final del rastro los borre o los sobrescriba otra gota.
+  pasa a color de rastro. Sus símbolos permanecen salvo las mutaciones
+  aleatorias descritas más abajo, hasta que el final del rastro los borre
+  o los sobrescriba otra gota.
 - **Final del rastro:** justo por encima de la última celda del rastro se
   escribe un espacio en blanco que "borra" el carácter que hubiera.
 
@@ -276,6 +277,40 @@ celdas del rastro (o la cabeza) de otra; este efecto se acepta.
 
 Una gota deja de existir cuando su final de rastro ha salido por debajo de
 la última fila, es decir, cuando ya no le queda ninguna celda visible.
+
+### Mutación del rastro
+
+En cada tick, después de avanzar y eliminar gotas y antes de crear nuevas,
+se calcula `(alive * TRAIL_MUTATION_DROPS_PCT + 50) / 100`, con aritmética
+entera: redondeo al entero más cercano (mitades hacia arriba). Se selecciona
+ese número de gotas al azar, sin repetir; todas las gotas activas cuentan,
+incluidas las que aún solo tienen cabeza. Con 0-4 gotas y el porcentaje
+inicial no se selecciona ninguna; con 5-14 se selecciona una.
+
+Para cada seleccionada se realiza una prueba independiente con probabilidad
+`TRAIL_MUTATION_CHANCE_PCT / 100`. Si tiene éxito y hay rastro dentro de
+las filas 0-24, se elige uniformemente una de esas celdas y se sustituye su
+símbolo por otro aleatorio del conjunto configurado, distinto del anterior.
+No se cambia la cabeza ni el atributo de color. Si no tiene rastro visible
+o el conjunto contiene un solo símbolo, no se modifica nada ni se elige
+otra gota como sustituta.
+
+La mutación se aplica incluso si la gota no avanzó y con lluvia OFF o salida
+diferida. Se actualizan tanto `trail_symbols` como la cola de vídeo. Las
+gotas nuevas participan a partir del siguiente tick. Se mantiene la regla
+de solapamiento existente: «visible» significa dentro de la pantalla; no
+se comprueba si otra gota había sobrescrito esa celda.
+
+| Constante | Valor inicial | Rango |
+|-----------|---------------|-------|
+| `TRAIL_MUTATION_DROPS_PCT` | 10 | 0-100 |
+| `TRAIL_MUTATION_CHANCE_PCT` | 5 | 0-100 |
+
+Con cualquiera de los porcentajes a cero no se mutan símbolos. La selección
+usa una tabla temporal de índices y extracción sin reemplazo, sin reordenar
+las gotas. La cola conserva su capacidad de `MAX_DROPS * 4`: como máximo
+tres escrituras de movimiento y una mutación por gota; los nacimientos
+solo ocupan huecos disponibles.
 
 ### Longitud del rastro
 
@@ -335,7 +370,8 @@ El programa arranca con **0 gotas**. En cada tick, al calcular el siguiente
 estado:
 
 1. Se avanzan las gotas activas y se eliminan las que han dejado de ser
-   visibles. Se cuentan las que existen (`alive`).
+   visibles. Se cuentan las que existen (`alive`) y se aplica la mutación
+   aleatoria del rastro.
 2. Se calcula el número máximo de gotas:
    `max_drops = density * (100 + DENSITY_TOLERANCE_PCT) / 100`
    (aritmética entera; se admite la imprecisión del redondeo con
@@ -354,7 +390,7 @@ acepta.
 `drops_update()` prepara las escrituras del siguiente frame en el orden en
 que se producen. `drops_draw()` las aplica y vacía esa cola. Así el bucle de
 la fase 5 puede dibujar antes de calcular el estado siguiente sin reordenar
-los solapamientos ni regenerar símbolos que ya estaban en el rastro.
+los solapamientos. Solo se regeneran símbolos del rastro en las mutaciones.
 
 El resultado es una subida progresiva desde 0 al arrancar y una población
 que oscila por debajo de `max_drops`, normalmente cerca de la densidad.
@@ -486,6 +522,8 @@ las variables de estado, con un comentario que explique su uso.
 | `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
 | `TRAIL_MIN` | constante | ≥ 1 | 3 | No |
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 25 | No |
+| `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 10 | No |
+| `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 5 | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |
 
 `DENSITY`, `TICK_HZ` y `HEAD_COLOR` definen los valores iniciales, no los
@@ -516,7 +554,8 @@ de CGA en modo texto (segmento `B800h`), sin usar INT 10h para el dibujado.
   `(y * 80 + x) * 2`.
 - Se accede mediante un puntero `far` a `B800:0000`.
 - Solo se escriben las celdas que cambian en cada tick (nueva cabeza, antigua
-  cabeza que pasa a rastro y espacio de borrado), no la pantalla completa.
+  cabeza que pasa a rastro, espacio de borrado y mutaciones del rastro),
+  no la pantalla completa.
 - INT 10h se usa para fijar el modo de vídeo y la posición y forma del cursor;
   el dibujado se realiza directamente en memoria.
 - Todo acceso a vídeo pasa por el módulo de vídeo: `video_init()`,
@@ -665,6 +704,14 @@ El mapa optimizado sitúa `DGROUP` en `0x29A2` bytes, dentro del segmento
 de 64 KiB; se mantiene la tabla estática de 110 gotas.
 La validación interactiva completa, Ctrl+C/Ctrl+Break por separado y
 hardware CGA real continúan pendientes.
+
+**Validación de mutaciones del rastro:** `PHASE4` añade pruebas con
+aleatoriedad controlada: redondeo para poblaciones de 0 a 110, selección
+sin reemplazo, umbral inclusivo del 5 %, sustitución distinta del símbolo
+anterior, límites visibles con cabeza fuera de pantalla, conservación de
+cabeza/color y cola de vídeo. También cubre gotas sin rastro, conjunto de
+un símbolo, mutación sin avance, lluvia OFF, salida diferida, exclusión de
+gotas eliminadas y recién creadas y capacidad de cola con población máxima.
 
 ## Documentación del repositorio
 

@@ -2,11 +2,19 @@
 #include <stdlib.h>
 #include <limits.h>
 
+#include "..\src\rng.h"
+static int test_random_range(int minimum, int maximum);
+#define random_range test_random_range
 #include "..\src\drops.c"
+#undef random_range
 
 static unsigned char test_screen[SCREEN_HEIGHT][SCREEN_WIDTH][2];
 static FILE *results;
 static int failures;
+static int scripted_random;
+static int random_calls[512][3];
+static int random_call_count;
+static int random_call_index;
 
 void video_put(unsigned char column, unsigned char row,
                unsigned char symbol, unsigned char attribute)
@@ -21,6 +29,47 @@ static void check(int condition, char *name)
         fprintf(results, "FAIL: %s\n", name);
         ++failures;
     }
+}
+
+static int test_random_range(int minimum, int maximum)
+{
+    int *call;
+
+    if (!scripted_random) {
+        return random_range(minimum, maximum);
+    }
+    if (random_call_index >= random_call_count) {
+        check(0, "unexpected random call");
+        return maximum;
+    }
+    call = random_calls[random_call_index++];
+    check(call[0] == minimum && call[1] == maximum,
+          "scripted random range");
+    check(call[2] >= minimum && call[2] <= maximum,
+          "scripted random value in range");
+    return call[2];
+}
+
+static void expect_random(int minimum, int maximum, int value)
+{
+    random_calls[random_call_count][0] = minimum;
+    random_calls[random_call_count][1] = maximum;
+    random_calls[random_call_count][2] = value;
+    ++random_call_count;
+}
+
+static void begin_random_script(void)
+{
+    scripted_random = 1;
+    random_call_count = 0;
+    random_call_index = 0;
+}
+
+static void end_random_script(void)
+{
+    check(random_call_index == random_call_count,
+          "all scripted random calls consumed");
+    scripted_random = 0;
 }
 
 static void clear_test_screen(void)
@@ -398,6 +447,222 @@ static void test_rain_toggle(void)
           "initialization resets all rain state");
 }
 
+static void prepare_mutation_drops(int count)
+{
+    int index;
+    int trail_index;
+    struct drop *drop;
+
+    drops_init();
+    drops_toggle_rain();
+    clear_test_screen();
+    drop_count = count;
+    for (index = 0; index < count; ++index) {
+        drop = &drops[index];
+        drop->column = index % SCREEN_WIDTH;
+        drop->row = 10;
+        drop->trail_length = 3;
+        drop->trail_count = 3;
+        drop->speed = 50;
+        drop->advance = 0;
+        drop->head_symbol = 'Z';
+        drop->head_color = 0x0D;
+        for (trail_index = 0; trail_index < 3; ++trail_index) {
+            drop->trail_symbols[trail_index] = 'A';
+        }
+    }
+}
+
+static void expect_mutation(int first, int last, int index, int old_symbol)
+{
+    expect_random(first, last, index);
+    expect_random(0, symbol_count - 1, old_symbol - 33);
+    expect_random(0, symbol_count - 1, 'B' - 33);
+}
+
+static void test_trail_mutation(void)
+{
+    int population;
+    int count;
+    int index;
+    int remaining;
+    int saved_symbol_count;
+
+    check(TRAIL_MUTATION_DROPS_PCT == 10 &&
+          TRAIL_MUTATION_CHANCE_PCT == 5,
+          "configured mutation percentages");
+    for (population = 0; population <= MAX_DROPS; ++population) {
+        prepare_mutation_drops(population);
+        begin_random_script();
+        count = (population + 5) / 10;
+        remaining = population;
+        for (index = 0; index < count; ++index) {
+            expect_random(0, remaining - 1, remaining - 1);
+            expect_random(1, 100, 100);
+            --remaining;
+        }
+        mutate_trails();
+        end_random_script();
+        check(pending_write_count == 0,
+              "failed probability leaves trails unchanged");
+    }
+
+    prepare_mutation_drops(15);
+    begin_random_script();
+    for (index = 0; index < 2; ++index) {
+        expect_random(0, 14 - index, 0);
+        expect_random(1, 100, index == 0 ? 1 : 5);
+        expect_mutation(0, 2, 2, 'A');
+    }
+    mutate_trails();
+    end_random_script();
+    check(pending_write_count == 2 &&
+          drops[0].trail_symbols[2] == 'B' &&
+          drops[14].trail_symbols[2] == 'B' &&
+          drops[1].trail_symbols[2] == 'A',
+          "selection without replacement and inclusive probability bounds");
+    drops_draw();
+    check(test_screen[7][0][0] == 'B' &&
+          test_screen[7][0][1] == 0x05 &&
+          drops[0].head_symbol == 'Z',
+          "mutation changes trail symbol and preserves color and head");
+
+    prepare_mutation_drops(10);
+    begin_random_script();
+    expect_random(0, 9, 0);
+    expect_random(1, 100, 6);
+    mutate_trails();
+    end_random_script();
+    check(pending_write_count == 0, "six percent roll does not mutate");
+
+    prepare_mutation_drops(1);
+    drops[0].row = 26;
+    begin_random_script();
+    expect_mutation(1, 2, 1, 'A');
+    mutate_trail(&drops[0]);
+    end_random_script();
+    check(pending_write_count == 1 && pending_writes[0].row == 24 &&
+          drops[0].trail_symbols[0] == 'A',
+          "offscreen head restricts mutation to visible trail");
+
+    prepare_mutation_drops(1);
+    drops[0].row = 2;
+    begin_random_script();
+    expect_mutation(0, 1, 1, 'A');
+    mutate_trail(&drops[0]);
+    end_random_script();
+    check(pending_writes[0].row == 0 &&
+          drops[0].trail_symbols[2] == 'A',
+          "mutation excludes trail above screen");
+
+    prepare_mutation_drops(1);
+    begin_random_script();
+    drops[0].trail_count = 0;
+    mutate_trail(&drops[0]);
+    drops[0].trail_count = 3;
+    drops[0].row = 28;
+    mutate_trail(&drops[0]);
+    saved_symbol_count = symbol_count;
+    symbol_count = 1;
+    drops[0].row = 10;
+    mutate_trail(&drops[0]);
+    symbol_count = saved_symbol_count;
+    end_random_script();
+    check(pending_write_count == 0,
+          "empty or invisible trail and singleton symbols cannot mutate");
+
+    prepare_mutation_drops(10);
+    begin_random_script();
+    expect_random(0, 9, 0);
+    expect_random(1, 100, 1);
+    expect_mutation(0, 2, 0, 'A');
+    drops_update();
+    end_random_script();
+    check(drops[0].row == 10 && drops[0].advance == 50 &&
+          pending_write_count == 1,
+          "rain off and stationary drops still mutate each tick");
+    drops_draw();
+    check(test_screen[9][0][0] == 'B' &&
+          test_screen[9][0][1] == 0x05,
+          "tick mutation reaches video queue");
+
+    prepare_mutation_drops(10);
+    drops_request_quit();
+    drops[0].speed = 100;
+    begin_random_script();
+    expect_random(0, symbol_count - 1, 'C' - 33);
+    expect_random(0, 9, 0);
+    expect_random(1, 100, 1);
+    expect_mutation(0, 2, 0, 'Z');
+    drops_update();
+    end_random_script();
+    drops_draw();
+    check(drops[0].row == 11 && drops[0].trail_symbols[0] == 'B' &&
+          drops[0].head_symbol == 'C' &&
+          test_screen[10][0][0] == 'B' &&
+          test_screen[10][0][1] == 0x05 &&
+          test_screen[11][0][0] == 'C' &&
+          test_screen[11][0][1] == 0x0D,
+          "mutation follows movement and continues during deferred quit");
+
+    prepare_mutation_drops(5);
+    drops[0].row = 28;
+    begin_random_script();
+    drops_update();
+    end_random_script();
+    check(drop_count == 4 && pending_write_count == 0,
+          "removed drops excluded before rounded sample size");
+
+    prepare_mutation_drops(5);
+    for (index = 0; index < 5; ++index) {
+        drops[index].trail_count = 0;
+    }
+    begin_random_script();
+    expect_random(0, 4, 0);
+    expect_random(1, 100, 1);
+    drops_update();
+    end_random_script();
+    check(pending_write_count == 0 && drop_count == 5,
+          "head-only drops count but do not trigger replacement selection");
+
+    prepare_mutation_drops(MAX_DROPS);
+    for (index = 0; index < MAX_DROPS; ++index) {
+        drops[index].speed = 100;
+    }
+    begin_random_script();
+    for (index = 0; index < MAX_DROPS; ++index) {
+        expect_random(0, symbol_count - 1, 'C' - 33);
+    }
+    count = (MAX_DROPS + 5) / 10;
+    for (index = 0; index < count; ++index) {
+        expect_random(0, MAX_DROPS - index - 1, 0);
+        expect_random(1, 100, 1);
+        expect_mutation(0, 2, 0, 'Z');
+    }
+    drops_update();
+    end_random_script();
+    check(pending_write_count == MAX_DROPS * 3 + count &&
+          pending_write_count <= MAX_PENDING_WRITES,
+          "full population movement and mutations fit video queue");
+
+    drops_init();
+    begin_random_script();
+    expect_random(1, 55, 5);
+    for (index = 0; index < 5; ++index) {
+        expect_random(0, SCREEN_WIDTH - 1, index);
+        expect_random(0, SCREEN_HEIGHT - 1, 10);
+        expect_random(TRAIL_MIN, TRAIL_MAX, TRAIL_MIN);
+        expect_random(SPEED_MIN_PCT, 100, 100);
+        expect_random(0, 99, 0);
+        expect_random(0, symbol_count - 1, 'Z' - 33);
+    }
+    drops_update();
+    end_random_script();
+    check(drop_count == 5 && pending_write_count == 5,
+          "new births do not participate in same-tick mutation");
+    drops_init();
+}
+
 void main(void)
 {
     rng_seed();
@@ -414,6 +679,7 @@ void main(void)
     test_trail_and_removal();
     test_drop_colors();
     test_rain_toggle();
+    test_trail_mutation();
 
     if (failures == 0) {
         fprintf(results, "PASS\n");

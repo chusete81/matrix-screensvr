@@ -14,6 +14,9 @@ ASCII caen por la pantalla como gotas de lluvia verde.
 - Modo texto CGA 80x25, fondo negro y siete colores seleccionables
   (verde inicial), con cabeza brillante y rastro normal por gota.
 - Gotas con velocidad y longitud de rastro aleatorias.
+- Mutación aleatoria del rastro: cada tick se selecciona el 10 % de las
+  gotas (entero más cercano, sin repetir) y cada una tiene un 5 % de
+  probabilidad de cambiar un carácter de su rastro visible, sin recolorearlo.
 - Densidad (número de gotas simultáneas) y frecuencia de animación
   configurables.
 - Pensado para un IBM PC con CPU 8088 y CGA: escritura directa en la memoria
@@ -125,6 +128,8 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido sobre la densidad (%) |
 | `SPEED_MIN_PCT` | 50 | Velocidad mínima de una gota (% de la máxima) |
 | `TRAIL_MIN` / `TRAIL_MAX` | 3 / 25 | Longitud del rastro (filas, sin la cabeza) |
+| `TRAIL_MUTATION_DROPS_PCT` | 10 | Gotas seleccionadas por tick (%, 0-100) |
+| `TRAIL_MUTATION_CHANCE_PCT` | 5 | Probabilidad de mutación por gota seleccionada (%, 0-100); también con lluvia OFF |
 | `CGA_NO_SNOW` | 0 | 1 = esperar al retrazado para evitar "nieve" en CGA real |
 
 ### Cambiar los símbolos

@@ -142,6 +142,63 @@ static void advance_drop(struct drop *drop)
     }
 }
 
+static void mutate_trail(struct drop *drop)
+{
+    int first;
+    int last;
+    int index;
+    unsigned char symbol;
+
+    first = drop->row - SCREEN_HEIGHT;
+    if (first < 0) {
+        first = 0;
+    }
+    last = drop->trail_count - 1;
+    if (last >= drop->row) {
+        last = drop->row - 1;
+    }
+    if (first > last || symbol_count < 2) {
+        return;
+    }
+
+    index = random_range(first, last);
+    do {
+        symbol = random_symbol();
+    } while (symbol == drop->trail_symbols[index]);
+    drop->trail_symbols[index] = symbol;
+    queue_write(drop->column, drop->row - index - 1, symbol,
+                drop->head_color - COLOR_BRIGHT_OFFSET);
+}
+
+static void mutate_trails(void)
+{
+    unsigned int candidates[MAX_DROPS];
+    unsigned int index;
+    unsigned int remaining;
+    unsigned int selected;
+    unsigned int count;
+
+    count = (drop_count * TRAIL_MUTATION_DROPS_PCT + 50) / 100;
+    if (count == 0) {
+        return;
+    }
+    for (index = 0; index < drop_count; ++index) {
+        candidates[index] = index;
+    }
+
+    remaining = drop_count;
+    while (count > 0) {
+        index = (unsigned int)random_range(0, (int)remaining - 1);
+        selected = candidates[index];
+        --remaining;
+        candidates[index] = candidates[remaining];
+        --count;
+        if (random_range(1, 100) <= TRAIL_MUTATION_CHANCE_PCT) {
+            mutate_trail(&drops[selected]);
+        }
+    }
+}
+
 void drops_init(void)
 {
     drop_count = 0;
@@ -226,6 +283,8 @@ void drops_update(void)
             ++index;
         }
     }
+
+    mutate_trails();
 
     if (!rain_enabled) {
         return;
