@@ -5,21 +5,21 @@ ASCII caen por la pantalla como gotas de lluvia verde.
 
 > **Estado:** fase 6 completada. La animación se ha validado en DOSBox-X;
 > consulta las limitaciones de las pruebas más abajo.
-> Iteración 2: fase 1 implementada (densidad con flechas arriba/abajo).
+> Iteración 2: fases 1-4 implementadas (densidad, frecuencia, color y ON/OFF).
 > La especificación está en
 > [`docs/diseno_tecnico.md`](docs/diseno_tecnico.md).
 
 ## Características previstas
 
-- Modo texto CGA 80x25, fondo negro, dos intensidades de verde (cabeza y
-  rastro de cada gota).
+- Modo texto CGA 80x25, fondo negro y siete colores seleccionables
+  (verde inicial), con cabeza brillante y rastro normal por gota.
 - Gotas con velocidad y longitud de rastro aleatorias.
 - Densidad (número de gotas simultáneas) y frecuencia de animación
   configurables.
 - Pensado para un IBM PC con CPU 8088 y CGA: escritura directa en la memoria
   de vídeo y temporización basada en el reloj del BIOS.
 - Ejecutable `.COM` pequeño.
-- Se ejecuta indefinidamente hasta pulsar una tecla distinta de arriba/abajo.
+- Se ejecuta indefinidamente hasta pulsar una tecla no asignada.
 
 ## Requisitos
 
@@ -36,7 +36,7 @@ Desde la raíz del repositorio:
 ```
 wmake            # genera target\MATRIX.COM (optimizado para velocidad)
 wmake DEBUG=1    # versión de depuración
-wmake test       # pruebas de gotas y controles en DOSBox-X
+wmake test       # pruebas de gotas, controles y temporizador en DOSBox-X
 wmake run        # compila y ejecuta en DOSBox-X
 wmake clean      # elimina target\
 ```
@@ -54,14 +54,18 @@ MATRIX
 Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 100
 (inicial: 50). Los límites saturan y las gotas existentes terminan su
 recorrido normalmente. Se acepta la repetición automática del teclado.
+Usa `+` / `-` para subir/bajar la frecuencia en pasos de 1 Hz, entre 1 y
+18 Hz (inicial: 8 Hz), sin reiniciar el temporizador. Se reconocen también
+en el teclado numérico cuando el BIOS entrega esos caracteres.
+Usa `c` / `C` para cambiar el color de las nuevas gotas y espacio para
+alternar la creación de lluvia; las gotas existentes siguen cayendo.
 Pulsa cualquier otra tecla para salir. La pantalla se borra al terminar.
 
-### Controles planificados (iteración 2)
+### Controles (iteración 2)
 
-Solo arriba/abajo está implementado. Los controles de frecuencia, color y
-espacio siguen pendientes y actualmente provocan la salida.
+Todos los controles de esta tabla están implementados.
 
-| Tecla | Comportamiento previsto |
+| Tecla | Comportamiento |
 |-------|-------------------------|
 | Arriba / abajo | Subir / bajar densidad de 5 en 5, saturando entre 1 y 100, sin eliminar gotas existentes |
 | `+` / `-` | Subir / bajar frecuencia de 1 en 1 Hz, saturando entre 1 y 18 Hz |
@@ -69,9 +73,9 @@ espacio siguen pendientes y actualmente provocan la salida.
 | Espacio | Alternar lluvia ON/OFF (ON inicial); OFF impide crear gotas, pero las existentes siguen cayendo |
 | Cualquier otra | Salir con limpieza normal, incluidos Esc, Ctrl+C y Ctrl+Break |
 
-Las cabezas usarán colores brillantes y el rastro se calculará restando
-`0x08` al atributo de su cabeza. Cada gota conservará su color de nacimiento.
-Los controles seguirán funcionando en OFF y sus ajustes se conservarán al
+Las cabezas usan colores brillantes y el rastro se calcula restando
+`0x08` al atributo de su cabeza. Cada gota conserva su color de nacimiento.
+Los controles siguen funcionando en OFF y sus ajustes se conservan al
 volver a ON.
 
 Requisitos detallados en `docs\diseno_tecnico.md` y plan por funcionalidad
@@ -89,10 +93,19 @@ La fase 1 de la iteración 2 tiene builds limpios optimizado y de depuración
 y pruebas lógicas de gotas y despacho de controles con `PASS` en DOSBox-X.
 La comprobación interactiva de flechas sigue pendiente.
 
+La fase 2 tiene builds limpios de ambas variantes y las tres suites con
+`PASS`, incluidos límites de Hz, conservación de fase, despacho de ambos
+teclados y recepción de ticks BIOS. La prueba interactiva de `+` / `-`
+sigue pendiente.
+
+Las fases 3-4 tienen builds limpios de ambas variantes y las tres suites
+con `PASS`: colores por gota, ciclo completo, ON/OFF, vaciado natural y
+ajustes conservados. Su validación interactiva sigue pendiente.
+
 ## Configuración
 
 Los valores iniciales y constantes se ajustan en `src\config.h` y requieren
-recompilar. La densidad también puede cambiarse durante la ejecución:
+recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 
 | Parámetro | Valor inicial | Descripción |
 |-----------|---------------|-------------|
@@ -100,8 +113,11 @@ recompilar. La densidad también puede cambiarse durante la ejecución:
 | `DENSITY_MIN` / `DENSITY_MAX` | 1 / 100 | Límites de densidad |
 | `DENSITY_STEP` | 5 | Paso de ajuste con arriba/abajo |
 | `TICK_HZ` | 8 | Frecuencia de animación en Hz (1-18) |
+| `TICK_HZ_MIN` / `TICK_HZ_MAX` | 1 / 18 | Límites de frecuencia en Hz |
+| `TICK_HZ_STEP` | 1 | Paso en Hz con `+` / `-` |
 | `HEAD_COLOR` | `0x0A` | Atributo de la cabeza (verde intenso) |
-| `TRAIL_COLOR` | `0x02` | Atributo del rastro (verde); en la iteración 2 se derivará de la cabeza |
+| `TRAIL_COLOR` | `0x02` | Rastro inicial derivado de `HEAD_COLOR`; no configurable por separado |
+| `COLOR_BRIGHT_OFFSET` | `0x08` | Diferencia constante entre atributo de cabeza y rastro |
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido sobre la densidad (%) |
 | `SPEED_MIN_PCT` | 50 | Velocidad mínima de una gota (% de la máxima) |
 | `TRAIL_MIN` / `TRAIL_MAX` | 3 / 25 | Longitud del rastro (filas, sin la cabeza) |

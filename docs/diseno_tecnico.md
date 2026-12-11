@@ -9,9 +9,10 @@
 | Estado | Fase 6 completada; compilación, pruebas lógicas y lluvia validadas en DOSBox-X |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
-**Iteración 2:** fase 1 implementada (densidad con arriba/abajo); fases 2-4
-pendientes. Actualmente, cualquier otra tecla provoca la salida.
-Las diferencias previstas se detallan en «Controles interactivos».
+**Iteración 2:** fases 1-4 implementadas: densidad con arriba/abajo,
+frecuencia con `+` / `-`, color de nuevas gotas con `c` / `C` y lluvia
+ON/OFF con espacio. Cualquier otra tecla provoca la salida.
+Las acciones se detallan en «Controles interactivos».
 El plan de implementación está en `docs\plan2.md`.
 
 ---
@@ -113,17 +114,16 @@ Toda tecla pulsada se entrega a una única función,
 - Devuelve distinto de cero si el programa debe terminar.
 
 **Versión inicial (fase 6):** cualquier tecla provocaba la salida.
-**Estado actual (iteración 2, fase 1):** arriba/abajo se consumen y ajustan
-la densidad sin salir. Cualquier otra tecla conserva la salida limpia.
-Las demás acciones de «Controles interactivos» siguen pendientes.
+**Estado actual (iteración 2, fases 1-4):** todas las teclas asignadas en
+«Controles interactivos» se consumen y actúan sin salir.
+Cualquier otra tecla conserva la salida limpia.
 
-## Controles interactivos (iteración 2, implementación parcial)
+## Controles interactivos (iteración 2, implementados)
 
 Las decisiones de esta sección sustituyen las limitaciones de la versión
-inicial cuando se implemente esta iteración. No se añaden mensajes, menús ni
+inicial. No se añaden mensajes, menús ni
 indicadores en pantalla. El teclado sigue siendo no bloqueante y se atiende
-también entre ticks. Solo el apartado 1 está implementado; `+`, `-`,
-`c`, `C` y espacio todavía provocan la salida.
+también entre ticks.
 
 | Tecla | Acción | Estado inicial | Límites / secuencia |
 |-------|--------|----------------|--------------------|
@@ -164,6 +164,11 @@ antes de sumar para evitar desbordamiento incluso con deltas extremos.
 
 ### 2. `+` y `-`: frecuencia
 
+**Implementado.** `handle_key()` delega en `timer_adjust_hz(int delta)`.
+La frecuencia efectiva solo se almacena en `timer.c` (`timer_frequency`).
+El ajuste satura antes de sumar, evitando desbordamientos con deltas
+extremos, y delega en `timer_set_hz()`.
+
 - Se conservan 8 Hz iniciales y el rango inclusivo 1-18 Hz; el paso es 1 Hz.
   Los extremos se saturan, sin vuelta circular.
 - Se reconocen por el byte ASCII (`2Bh` y `2Dh`), tanto en el teclado
@@ -177,6 +182,9 @@ antes de sumar para evitar desbordamiento incluso con deltas extremos.
   conserva la aproximación temporal de ~18,2 Hz del BIOS.
 
 ### 3. `c` / `C`: color de las nuevas gotas
+
+**Implementado.** `drops_cycle_color()` avanza el selector privado;
+`create_drop()` copia su atributo en `struct drop.head_color`.
 
 Se aceptan ambas mayúsculas/minúsculas por ASCII. El color inicial sigue
 siendo verde intenso; la primera pulsación selecciona cian intenso.
@@ -205,6 +213,10 @@ aunque todavía no se haya mostrado.
 
 ### 4. Espacio: lluvia ON/OFF
 
+**Implementado.** `drops_toggle_rain()` alterna el estado privado;
+`drops_update()` comprueba OFF después del avance y eliminación de gotas,
+antes de calcular la reposición.
+
 - `rain_enabled` comienza en ON. Cada espacio (ASCII `20h`) alterna ON/OFF.
 - OFF impide exclusivamente crear gotas nuevas. Las gotas existentes se
   dibujan, avanzan y borran normalmente hasta desaparecer; el temporizador,
@@ -217,10 +229,10 @@ aunque todavía no se haya mostrado.
   siguiente actualización, sin reinicializar ni forzar una población.
 - Cualquier tecla no asignada sigue permitiendo salir en ambos estados.
 
-Los pasos y límites se centralizarán en `src\config.h`. El estado de
-densidad, color seleccionado y habilitación de creación quedará encapsulado
-en el módulo de gotas; el temporizador conservará su frecuencia efectiva.
-`handle_key()` coordinará las acciones sin acceder a hardware directamente.
+Los pasos y límites se centralizan en `src\config.h`. El estado de
+densidad, color seleccionado y habilitación de creación queda encapsulado
+en el módulo de gotas; el temporizador conserva su frecuencia efectiva.
+`handle_key()` coordina las acciones sin acceder a hardware directamente.
 
 ## Animación
 
@@ -251,8 +263,8 @@ su rastro se va formando a medida que avanza.
 
 Cada gota guarda, como mínimo: columna, fila de la cabeza, longitud de
 rastro, número de filas de rastro ya dibujadas, velocidad y acumulador de
-avance. En la iteración 2 guardará además el atributo de cabeza capturado
-al crearla; el atributo de rastro se derivará de él.
+avance. Desde la iteración 2 guarda además el atributo de cabeza capturado
+al crearla; el atributo de rastro se deriva de él.
 
 **Interacción entre gotas:** pueden coexistir varias gotas en la misma
 columna. No hay detección de colisiones: la que escribe después sobrescribe
@@ -326,7 +338,8 @@ estado:
    (aritmética entera; se admite la imprecisión del redondeo con
    densidades bajas).
 3. `missing = max_drops - alive`.
-4. Si `missing > 0`, se crean `random_range(1, missing)` gotas en este tick.
+4. Si lluvia está ON y `missing > 0`, se crean `random_range(1, missing)`
+   gotas en este tick.
    Si no, no se crea ninguna.
 5. Cada gota nueva recibe columna, fila inicial, longitud de rastro,
    velocidad y acumulador de avance aleatorios.
@@ -346,14 +359,14 @@ que oscila por debajo de `max_drops`, normalmente cerca de la densidad.
 La tabla de gotas es estática, dimensionada para el peor caso:
 `MAX_DROPS = DENSITY_MAX * (100 + DENSITY_TOLERANCE_PCT) / 100` = 110 gotas.
 
-La fase 1 de la iteración 2 permite ajustar la densidad con flechas sin
-eliminar gotas. Condicionar la creación a lluvia ON sigue pendiente de
-la fase 4, según «Controles interactivos».
+La iteración 2 permite ajustar la densidad con flechas sin eliminar gotas
+y condiciona la creación a lluvia ON, según «Controles interactivos».
 
 ## Temporizador de animación
 
 El ritmo de la animación lo marca un temporizador de frecuencia variable,
-controlada mediante la variable `int tick_hz`:
+controlada mediante la variable privada `int timer_frequency` (`tick_hz`
+en las fórmulas de este documento):
 
 | Parámetro | Valor |
 |-----------|-------|
@@ -361,8 +374,8 @@ controlada mediante la variable `int tick_hz`:
 | Valor inicial | 8 Hz |
 
 En cada tick el programa redibuja la pantalla con el estado actual y calcula
-el siguiente estado para el próximo redibujado. En la versión inicial implementada la
-frecuencia es fija; la iteración 2 añade su ajuste con `+` / `-`.
+el siguiente estado para el próximo redibujado. Desde la fase 2 de la
+iteración 2, la frecuencia se ajusta con `+` / `-` sin reiniciar la fase.
 
 ### Aislamiento del temporizador
 
@@ -372,6 +385,7 @@ Todo el manejo del temporizador queda encapsulado en el módulo
 ```c
 void timer_start(int hz);
 void timer_set_hz(int hz);
+void timer_adjust_hz(int delta);
 int  timer_tick_pending(void);
 void timer_stop(void);
 ```
@@ -402,8 +416,9 @@ fotogramas irregulares.
 
 ## Colores
 
-La versión inicial implementada usa las constantes `HEAD_COLOR` y
-`TRAIL_COLOR` de `src\config.h`, no variables independientes.
+`HEAD_COLOR` de `src\config.h` define el color inicial del selector.
+`TRAIL_COLOR` es una expresión derivada para el rastro inicial, no una
+configuración independiente. Los atributos iniciales son:
 
 | Uso | Primer plano | Fondo | Atributo |
 |-----|--------------|-------|----------|
@@ -412,9 +427,8 @@ La versión inicial implementada usa las constantes `HEAD_COLOR` y
 
 No se utilizará parpadeo. En CGA con monitor RGB estos atributos representan
 los verdes previstos; en monitores monocromos o de vídeo compuesto la
-apariencia puede ser distinta. En la iteración 2, `HEAD_COLOR` será el valor
-inicial del selector; `TRAIL_COLOR` dejará de ser configurable de forma
-independiente y se derivará restando `0x08`. Cada gota conservará su propio
+apariencia puede ser distinta. En la iteración 2 el rastro se deriva
+restando `COLOR_BRIGHT_OFFSET` (`0x08`). Cada gota conserva su propio
 color. El ciclo y la tecla se definen en «Controles interactivos».
 
 ## Conjunto de símbolos configurable
@@ -452,18 +466,18 @@ contaría como símbolo.
 Todos se centralizan en `src\config.h` (constantes) y en las definiciones de
 las variables de estado, con un comentario que explique su uso.
 
-| Nombre | Tipo previsto | Rango | Inicial | Modificable en ejecución (iteración 2) |
+| Nombre | Tipo | Rango | Inicial | Modificable en ejecución (iteración 2) |
 |--------|------|-------|---------|-----------------------------------|
 | `density` | variable `int` | 1-100 | 50 | Sí |
-| `tick_hz` | variable `int` | 1-18 | 8 | Sí |
+| `timer_frequency` (`tick_hz`) | variable privada `int` | 1-18 | 8 | Sí |
 | `head_color` | selección para nuevas gotas y copia por gota | `0x09`-`0x0F`, ciclo desde verde | `0x0A` | Sí, solo selección |
 | `trail_color` | valor derivado, no configurable independiente | `head_color - 0x08` | `0x02` | Indirectamente |
 | `rain_enabled` | estado booleano `int` | 0 / 1 | 1 (ON) | Sí |
 | `DENSITY_MIN` / `DENSITY_MAX` | constantes implementadas | 1 / 100 | 1 / 100 | No |
 | `DENSITY_STEP` | constante implementada | 5 | 5 | No |
-| `TICK_HZ_MIN` / `TICK_HZ_MAX` | constantes nuevas | 1 / 18 | 1 / 18 | No |
-| `TICK_HZ_STEP` | constante nueva | 1 | 1 | No |
-| `COLOR_BRIGHT_OFFSET` | constante nueva | `0x08` | `0x08` | No |
+| `TICK_HZ_MIN` / `TICK_HZ_MAX` | constantes implementadas | 1 / 18 | 1 / 18 | No |
+| `TICK_HZ_STEP` | constante implementada | 1 | 1 | No |
+| `COLOR_BRIGHT_OFFSET` | constante implementada | `0x08` | `0x08` | No |
 | `symbols` / `symbol_count` | array `char` / `int` | ASCII 33-126 | 94 símbolos | No |
 | `DENSITY_TOLERANCE_PCT` | constante | ≥ 0 | 10 | No |
 | `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
@@ -471,9 +485,9 @@ las variables de estado, con un comentario que explique su uso.
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 25 | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |
 
-`DENSITY`, `TICK_HZ` y `HEAD_COLOR` seguirán definiendo los valores
-iniciales; no los pasos ni el estado mutable. La tabla describe el destino
-de la iteración 2; solo el ajuste de densidad está implementado.
+`DENSITY`, `TICK_HZ` y `HEAD_COLOR` definen los valores iniciales, no los
+pasos ni el estado mutable. `drops_init()` restablece densidad, selector
+verde y lluvia ON, además de vaciar gotas y cola.
 
 ## Generador aleatorio
 
@@ -568,8 +582,8 @@ Objetivos del `makefile`:
   `target\MATRIX.COM`.
 - `run`: compila si hace falta y lanza `MATRIX.COM` en DOSBox-X. Al
   terminar el programa, DOSBox-X se cierra automáticamente.
-- `test`: compila y ejecuta `PHASE4.COM` y `CONTROLS.COM` en DOSBox-X;
-  exige `PASS` en ambos informes de `target\`.
+- `test`: compila y ejecuta `PHASE4.COM`, `CONTROLS.COM` y `TIMERTST.COM`
+  en DOSBox-X; exige `PASS` en los tres informes de `target\`.
 - `clean`: elimina `target\`.
 
 Variante de depuración: `wmake DEBUG=1` compila sin optimizar y con
@@ -623,6 +637,31 @@ densidad, capacidad de 110, conservación y descenso natural de población,
 reanudación de creación y despacho de teclas sin modificar el bucle.
 Las pruebas llaman al manejador real con códigos BIOS; no sustituyen una
 prueba interactiva de flechas ni de Ctrl+C/Ctrl+Break físicos en el emulador.
+
+**Validación de iteración 2, fase 2:** builds limpios optimizado y
+`DEBUG=1`; los tres informes de `wmake test` dieron `PASS` en ambas
+variantes. Se verifican pasos de 1 Hz, límites 1-18, deltas extremos,
+conservación de acumulador/referencia BIOS/estado de marcha y ausencia de
+reinicio al ajustar un temporizador parado. El manejador real reconoce
+ASCII `+` / `-` del teclado principal y numérico, sin aceptar `=` / `_`.
+Con ticks simulados se comprueban las 18 frecuencias y la aplicación del
+ajuste en el siguiente tick BIOS, sin duplicar ticks. Una prueba adicional
+recibe ticks del BIOS real de DOSBox-X con la frecuencia ajustada.
+La prueba interactiva de `+` / `-` sigue pendiente.
+
+**Validación de iteración 2, fases 3-4:** builds limpios optimizado y
+`DEBUG=1`; `PHASE4`, `CONTROLS` y `TIMERTST` dieron `PASS` en DOSBox-X en
+ambas variantes. Se comprobaron los siete colores y sus rastros, color
+conservado en gotas previas y al compactar, escrituras de nacimiento
+pendientes, OFF sin creaciones y con vaciado natural de gotas/pantalla,
+reinicio del estado y ON con ajustes conservados. El despacho real se
+verifica en ambos modos, incluidos `c`/`C`, espacio, otros controles a
+1 Hz y códigos de salida. No se modificó el bucle ni la limpieza.
+El `.COM` ocupa 4186 bytes optimizado (antes 4084) y 5132 en depuración.
+El mapa optimizado sitúa `DGROUP` en `0x29A2` bytes, dentro del segmento
+de 64 KiB; se mantiene la tabla estática de 110 gotas.
+La validación interactiva completa, Ctrl+C/Ctrl+Break por separado y
+hardware CGA real continúan pendientes.
 
 ## Documentación del repositorio
 

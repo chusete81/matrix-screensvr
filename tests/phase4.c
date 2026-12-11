@@ -56,6 +56,7 @@ static int valid_drop_state(void)
             drop->trail_count > drop->trail_length ||
             drop->speed < SPEED_MIN_PCT || drop->speed > 100 ||
             drop->advance < 0 || drop->advance > 99 ||
+            drop->head_color < 0x09 || drop->head_color > 0x0F ||
             drop->head_symbol < 33 || drop->head_symbol > 126) {
             return 0;
         }
@@ -127,6 +128,7 @@ static void test_growth_and_capacity(void)
     drop->speed = SPEED_MIN_PCT;
     drop->advance = 0;
     drop->head_symbol = 'A';
+    drop->head_color = HEAD_COLOR;
     drops_update();
     check(drop_count == 1, "no population growth at density limit");
 
@@ -241,7 +243,7 @@ static void test_trail_and_removal(void)
 
     drops_init();
     clear_test_screen();
-    density = 0;
+    drops_toggle_rain();
     drop_count = 1;
     drop = &drops[0];
     drop->column = 10;
@@ -251,6 +253,7 @@ static void test_trail_and_removal(void)
     drop->speed = 100;
     drop->advance = 0;
     drop->head_symbol = 'A';
+    drop->head_color = HEAD_COLOR;
 
     drops_update();
     drops_draw();
@@ -283,7 +286,116 @@ static void test_trail_and_removal(void)
           test_screen[24][10][1] == 0,
           "last visible trail cell erased on removal");
 
-    density = DENSITY;
+    drops_init();
+}
+
+static void test_drop_colors(void)
+{
+    static unsigned char colors[] = {
+        0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x09
+    };
+    unsigned int index;
+    unsigned char symbol;
+
+    drops_init();
+    clear_test_screen();
+    for (index = 0; index < 7; ++index) {
+        check(head_color == colors[index], "color cycle order");
+        create_drop();
+        check(drops[index].head_color == colors[index],
+              "new drop captures selected color");
+        drops[index].column = (int)index;
+        drops[index].row = 10;
+        drops[index].speed = 100;
+        drops[index].advance = 0;
+        symbol = drops[index].head_symbol;
+        drops_cycle_color();
+        check(pending_writes[index].attribute == colors[index] &&
+              drops[index].head_symbol == symbol,
+              "color change preserves queued birth and symbol");
+    }
+    check(head_color == HEAD_COLOR, "seven changes return to green");
+    drops_draw();
+    drops_toggle_rain();
+    drops_update();
+    drops_draw();
+    for (index = 0; index < 7; ++index) {
+        check(test_screen[10][index][1] == colors[index] - 0x08 &&
+              test_screen[11][index][1] == colors[index],
+              "existing drop uses its own head and derived trail colors");
+    }
+    drops[0].row = SCREEN_HEIGHT + drops[0].trail_count;
+    drops_update();
+    drops_draw();
+    check(drop_count == 6 && drops[0].head_color == 0x09 &&
+          test_screen[12][6][1] == 0x09 &&
+          test_screen[11][6][1] == 0x01,
+          "compaction preserves swapped drop color");
+    drops_cycle_color();
+    drops_init();
+    check(head_color == HEAD_COLOR, "initialization restores green");
+}
+
+static void test_rain_toggle(void)
+{
+    unsigned int index;
+    int ticks;
+    int column;
+    int row;
+    unsigned char symbol;
+
+    drops_init();
+    clear_test_screen();
+    check(rain_enabled, "rain starts enabled");
+    create_drop();
+    column = drops[0].column;
+    row = drops[0].row;
+    symbol = drops[0].head_symbol;
+    drops_toggle_rain();
+    check(!rain_enabled && drop_count == 1 && pending_write_count == 1,
+          "rain off preserves existing drop and pending write");
+    drops_draw();
+    check(test_screen[row][column][0] == symbol &&
+          test_screen[row][column][1] == HEAD_COLOR,
+          "queued birth is drawn while rain is off");
+    drops[0].speed = 100;
+    drops[0].advance = 0;
+    drops_update();
+    check(drop_count == 1 && drops[0].row == row + 1,
+          "rain off still advances existing drops");
+    drops_draw();
+    for (ticks = 0; ticks < SCREEN_HEIGHT + TRAIL_MAX + 1; ++ticks) {
+        drops_update();
+        drops_draw();
+    }
+    check(drop_count == 0, "rain off drains all drops without births");
+    for (row = 0; row < SCREEN_HEIGHT; ++row) {
+        for (column = 0; column < SCREEN_WIDTH; ++column) {
+            check(test_screen[row][column][0] == ' ',
+                  "rain off clears all visible drop cells naturally");
+        }
+    }
+    drops_update();
+    check(drop_count == 0 && pending_write_count == 0,
+          "empty rain off stays empty");
+    drops_adjust_density(DENSITY_STEP);
+    drops_cycle_color();
+    drops_toggle_rain();
+    check(rain_enabled && density == 55 && head_color == 0x0B,
+          "rain on preserves modified settings");
+    check(drop_count == 0, "rain on does not create drops immediately");
+    drops_update();
+    check(drop_count >= 1 && drop_count <= 60,
+          "rain on resumes normal bounded creation");
+    for (index = 0; index < drop_count; ++index) {
+        check(drops[index].head_color == 0x0B,
+              "resumed births use color selected while off");
+    }
+    drops_toggle_rain();
+    drops_init();
+    check(rain_enabled && density == DENSITY && head_color == HEAD_COLOR &&
+          drop_count == 0 && pending_write_count == 0,
+          "initialization resets all rain state");
 }
 
 void main(void)
@@ -300,6 +412,8 @@ void main(void)
     test_density_adjustment();
     test_overwrite_order();
     test_trail_and_removal();
+    test_drop_colors();
+    test_rain_toggle();
 
     if (failures == 0) {
         fprintf(results, "PASS\n");

@@ -1,4 +1,5 @@
 #include "timer.h"
+#include "config.h"
 
 #include <i86.h>
 
@@ -34,13 +35,24 @@ void timer_start(int frequency)
 
 void timer_set_hz(int frequency)
 {
-    if (frequency < 1) {
-        frequency = 1;
-    } else if (frequency > 18) {
-        frequency = 18;
+    if (frequency < TICK_HZ_MIN) {
+        frequency = TICK_HZ_MIN;
+    } else if (frequency > TICK_HZ_MAX) {
+        frequency = TICK_HZ_MAX;
     }
 
     timer_frequency = frequency;
+}
+
+void timer_adjust_hz(int delta)
+{
+    if (delta > TICK_HZ_MAX - timer_frequency) {
+        timer_set_hz(TICK_HZ_MAX);
+    } else if (delta < TICK_HZ_MIN - timer_frequency) {
+        timer_set_hz(TICK_HZ_MIN);
+    } else {
+        timer_set_hz(timer_frequency + delta);
+    }
 }
 
 int timer_tick_pending(void)

@@ -2,8 +2,8 @@
 
 ## Alcance y estado
 
-Fase 1 implementada y validada con pruebas lógicas en DOSBox-X; fases 2-4
-pendientes. La especificación normativa
+Fases 1-4 implementadas. La validación interactiva completa sigue pendiente;
+los resultados lógicos se recogen por fase. La especificación normativa
 está en `docs\diseno_tecnico.md`, sección «Controles interactivos».
 
 Se mantendrán C89, compatibilidad 8088/CGA, nombres de código en inglés,
@@ -62,10 +62,16 @@ los módulos de plataforma, sin ejecutar el bucle interactivo.
 
 ## 2. Implementar `+` / `-`: frecuencia
 
+**Estado:** completada. Builds limpios optimizado y de depuración y pruebas
+`PHASE4`, `CONTROLS` y `TIMERTST` con `PASS` en DOSBox-X. Se comprueban
+el despacho de ambos teclados, límites, fase conservada, las 18 frecuencias
+con ticks simulados y recepción de ticks del BIOS real del emulador.
+La prueba interactiva de `+` / `-` sigue pendiente.
+
 **Dependencia de trabajo:** reutilizar el despacho de controles del paso 1;
 el comportamiento temporal se puede desarrollar independientemente.
 
-**Análisis:** `timer_set_hz()` ya satura a 1-18 y conserva acumulador y
+**Análisis inicial:** `timer_set_hz()` ya saturaba a 1-18 y conservaba acumulador y
 referencia BIOS. La frecuencia efectiva es privada en `timer.c`; no
 conviene duplicarla en `main.c` ni reiniciar con `timer_start()`.
 
@@ -73,9 +79,10 @@ conviene duplicarla en `main.c` ni reiniciar con `timer_start()`.
 
 1. Añadir `TICK_HZ_MIN`, `TICK_HZ_MAX` y `TICK_HZ_STEP` en `config.h`
    (1, 18 y 1). Usar esos límites en `timer_set_hz()`.
-2. Exponer `timer_adjust_hz(int delta)` en `timer.h` / `timer.c`, que llame
-   a `timer_set_hz(timer_frequency + delta)`. Conservar una sola fuente de
-   verdad para la frecuencia.
+2. Exponer `timer_adjust_hz(int delta)` en `timer.h` / `timer.c`, que sature
+   el delta antes de sumarlo y delegue en `timer_set_hz()`, evitando
+   desbordamiento incluso con `INT_MIN` / `INT_MAX`. Conservar una sola
+   fuente de verdad para la frecuencia.
 3. Despachar los ASCII `+` / `-` en `handle_key()` con el paso configurado,
    sin depender del código de exploración y sin aceptar `=` / `_`.
 4. No modificar el algoritmo de acumulación, el reloj BIOS ni las
@@ -88,10 +95,18 @@ Verificar que ajustar Hz no altera `accumulator`, `previous_ticks` ni
 
 ## 3. Implementar `c` / `C`: color de nuevas gotas
 
+**Estado:** implementada. El selector, el color por gota y el rastro
+derivado no modifican las escrituras ya encoladas. Las pruebas incluyen
+los siete pares de atributos, convivencia de gotas de distintos colores
+y conservación del color al compactar la tabla.
+Builds limpios optimizado/depuración y las tres suites con `PASS` en
+DOSBox-X. `.COM`: 4186 bytes optimizado y 5132 en depuración; `DGROUP`
+optimizado: `0x29A2` bytes. Prueba interactiva pendiente.
+
 **Dependencia de trabajo:** integrar en el despacho del paso 1; independiente
 del ajuste de frecuencia.
 
-**Análisis:** hoy `create_drop()` y `advance_drop()` usan `HEAD_COLOR` /
+**Análisis inicial:** `create_drop()` y `advance_drop()` usaban `HEAD_COLOR` /
 `TRAIL_COLOR` globales. Cambiar solo esas referencias por un selector
 global recolorearía las gotas antiguas al avanzar y violaría el requisito.
 La cola ya guarda el atributo de cada escritura, por lo que debe conservarse.
@@ -122,6 +137,14 @@ El único aumento por gota previsto es el campo de color, más el posible
 relleno de alineación; revisar mapa y tamaño del `.COM`.
 
 ## 4. Implementar espacio: lluvia ON/OFF
+
+**Estado:** implementada. OFF omite solo la reposición, conservando el
+avance, la eliminación natural y el dibujado pendiente. Las pruebas
+incluyen el vaciado de población/pantalla, controles activos en OFF,
+reactivación con ajustes conservados y reinicio del estado.
+Builds limpios optimizado/depuración y las tres suites con `PASS` en
+DOSBox-X. Prueba interactiva y Ctrl+C/Ctrl+Break por separado pendientes;
+no se da por cerrada la validación completa del plan.
 
 **Dependencia de trabajo:** integrar en el despacho del paso 1 y comprobar
 su interacción con las tres funcionalidades anteriores.

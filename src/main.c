@@ -15,6 +15,21 @@ static int handle_key(unsigned int key)
         drops_adjust_density(-DENSITY_STEP);
         return 0;
     }
+    switch (key & 0x00FF) {
+    case '+':
+        timer_adjust_hz(TICK_HZ_STEP);
+        return 0;
+    case '-':
+        timer_adjust_hz(-TICK_HZ_STEP);
+        return 0;
+    case 'c':
+    case 'C':
+        drops_cycle_color();
+        return 0;
+    case ' ':
+        drops_toggle_rain();
+        return 0;
+    }
     return 1;
 }
 

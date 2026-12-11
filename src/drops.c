@@ -17,6 +17,7 @@ struct drop {
     int speed;
     int advance;
     unsigned char head_symbol;
+    unsigned char head_color;
     unsigned char trail_symbols[TRAIL_MAX];
 };
 
@@ -32,6 +33,8 @@ static struct video_write pending_writes[MAX_PENDING_WRITES];
 static unsigned int drop_count;
 static unsigned int pending_write_count;
 static int density = DENSITY;
+static unsigned char head_color = HEAD_COLOR;
+static int rain_enabled = 1;
 
 static char symbols[] = {
     '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
@@ -90,9 +93,10 @@ static void create_drop(void)
     drop->speed = random_range(SPEED_MIN_PCT, 100);
     drop->advance = random_range(0, 99);
     drop->head_symbol = random_symbol();
+    drop->head_color = head_color;
     ++drop_count;
 
-    queue_write(drop->column, drop->row, drop->head_symbol, HEAD_COLOR);
+    queue_write(drop->column, drop->row, drop->head_symbol, drop->head_color);
 }
 
 static void remove_drop(unsigned int index)
@@ -124,11 +128,12 @@ static void advance_drop(struct drop *drop)
         ++drop->trail_count;
     }
 
-    queue_write(drop->column, old_row, drop->head_symbol, TRAIL_COLOR);
+    queue_write(drop->column, old_row, drop->head_symbol,
+                drop->head_color - COLOR_BRIGHT_OFFSET);
 
     ++drop->row;
     drop->head_symbol = random_symbol();
-    queue_write(drop->column, drop->row, drop->head_symbol, HEAD_COLOR);
+    queue_write(drop->column, drop->row, drop->head_symbol, drop->head_color);
 
     if (was_full) {
         queue_write(drop->column, drop->row - drop->trail_length - 1,
@@ -141,6 +146,21 @@ void drops_init(void)
     drop_count = 0;
     pending_write_count = 0;
     density = DENSITY;
+    head_color = HEAD_COLOR;
+    rain_enabled = 1;
+}
+
+void drops_cycle_color(void)
+{
+    ++head_color;
+    if (head_color > 0x0F) {
+        head_color = 0x09;
+    }
+}
+
+void drops_toggle_rain(void)
+{
+    rain_enabled = !rain_enabled;
 }
 
 void drops_adjust_density(int delta)
@@ -189,6 +209,10 @@ void drops_update(void)
         } else {
             ++index;
         }
+    }
+
+    if (!rain_enabled) {
+        return;
     }
 
     alive = (int)drop_count;
