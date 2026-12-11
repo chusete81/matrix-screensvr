@@ -34,6 +34,7 @@ static int handle_key(unsigned int key)
     case 'q':
     case 'Q':
         drops_request_quit();
+        timer_set_hz(TICK_HZ_MAX);
         quit_pending = 1;
         return 0;
     case ' ':
