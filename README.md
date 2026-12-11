@@ -5,7 +5,7 @@ ASCII caen por la pantalla como gotas de lluvia verde.
 
 > **Estado:** fase 6 completada. La animación se ha validado en DOSBox-X;
 > consulta las limitaciones de las pruebas más abajo.
-> Iteración 2: fases 1-4 implementadas (densidad, frecuencia, color y ON/OFF).
+> Iteración 2: controles de densidad, frecuencia, color, ON/OFF y restablecimiento.
 > La especificación está en
 > [`docs/diseno_tecnico.md`](docs/diseno_tecnico.md).
 
@@ -62,10 +62,12 @@ Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 100
 (inicial: 50). Los límites saturan y las gotas existentes terminan su
 recorrido normalmente. Se acepta la repetición automática del teclado.
 Usa `+` / `-` para subir/bajar la frecuencia en pasos de 1 Hz, entre 1 y
-18 Hz (inicial: 8 Hz), sin reiniciar el temporizador. Se reconocen también
+18 Hz (inicial: 12 Hz), sin reiniciar el temporizador. Se reconocen también
 en el teclado numérico cuando el BIOS entrega esos caracteres.
 Usa `c` / `C` para cambiar el color de las nuevas gotas y espacio para
 alternar la creación de lluvia; las gotas existentes siguen cayendo.
+Pulsa `r` / `R` para restablecer densidad, frecuencia, color de nuevas gotas
+y lluvia ON a sus valores iniciales, sin alterar las gotas que ya existen.
 Pulsa cualquier otra tecla para salir. La pantalla se borra al terminar.
 
 ### Controles (iteración 2)
@@ -78,6 +80,7 @@ Todos los controles de esta tabla están implementados.
 | `+` / `-` | Subir / bajar frecuencia de 1 en 1 Hz, saturando entre 1 y 18 Hz |
 | `c` / `C` | Cambiar el color de nuevas gotas: verde, cian, rojo, magenta, amarillo, blanco, azul y vuelta al verde |
 | Espacio | Alternar lluvia ON/OFF (ON inicial); OFF impide crear gotas, pero las existentes siguen cayendo |
+| `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia ON a sus valores iniciales; no recolorea gotas existentes |
 | Cualquier otra | Salir con limpieza normal, incluidos Esc, Ctrl+C y Ctrl+Break |
 
 Las cabezas usan colores brillantes y el rastro se calcula restando
@@ -109,6 +112,10 @@ Las fases 3-4 tienen builds limpios de ambas variantes y las tres suites
 con `PASS`: colores por gota, ciclo completo, ON/OFF, vaciado natural y
 ajustes conservados. Su validación interactiva sigue pendiente.
 
+El restablecimiento con `r`/`R` se cubre en `CONTROLS`: se verifican valores
+iniciales, conservación de gotas y fase del temporizador y salida pendiente.
+La prueba interactiva sigue pendiente.
+
 ## Configuración
 
 Los valores iniciales y constantes se ajustan en `src\config.h` y requieren
@@ -119,7 +126,7 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `DENSITY` | 50 | Número objetivo de gotas simultáneas (1-100) |
 | `DENSITY_MIN` / `DENSITY_MAX` | 1 / 100 | Límites de densidad |
 | `DENSITY_STEP` | 5 | Paso de ajuste con arriba/abajo |
-| `TICK_HZ` | 8 | Frecuencia de animación en Hz (1-18) |
+| `TICK_HZ` | 12 | Frecuencia de animación en Hz (1-18) |
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | 1 / 18 | Límites de frecuencia en Hz |
 | `TICK_HZ_STEP` | 1 | Paso en Hz con `+` / `-` |
 | `HEAD_COLOR` | `0x0A` | Atributo de la cabeza (verde intenso) |

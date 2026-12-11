@@ -11,11 +11,14 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
 - Fase actual: fase 6 completada; animación integrada y validada en DOSBox-X.
   La salida deja pantalla limpia y cursor visible; Ctrl+C/Ctrl+Break y CGA
   físico todavía no se han validado.
-- Iteración 2: fases 1-4 implementadas; arriba/abajo ajustan la densidad con
+- Iteración 2: controles de densidad, frecuencia, color y lluvia ON/OFF
+  implementados; arriba/abajo ajustan la densidad con
   saturación (1-100, paso 5) y `+` / `-` la frecuencia (1-18 Hz, paso 1),
   sin reiniciar el temporizador. `c`/`C` ciclan el color de nuevas gotas
   (cada gota conserva el suyo y deriva el rastro restando `0x08`).
-  Espacio alterna creación ON/OFF sin detener gotas; cualquier otra tecla sale.
+  Espacio alterna creación ON/OFF sin detener gotas; `r`/`R` restablece
+  densidad, frecuencia, color y lluvia ON sin alterar gotas existentes;
+  cualquier otra tecla sale.
   Plan en `docs\plan2.md`. Builds limpios normal/depuración y pruebas de
   gotas/despacho/temporizador con `PASS` en DOSBox-X; pruebas interactivas
   de todos los controles pendientes.

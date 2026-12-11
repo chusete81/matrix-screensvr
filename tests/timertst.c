@@ -35,22 +35,24 @@ static void test_frequency_adjustment(void)
 {
     test_ticks = 1234;
     timer_start(TICK_HZ);
-    check(timer_frequency == 8 && timer_running,
+    check(timer_frequency == TICK_HZ && timer_running,
           "timer starts at configured frequency");
     accumulator = 100;
     timer_adjust_hz(TICK_HZ_STEP);
-    check(timer_frequency == 9, "frequency increases by one");
+    check(timer_frequency == TICK_HZ + 1, "frequency increases by one");
     check(accumulator == 100 && previous_ticks == 1234 && timer_running,
           "adjustment preserves timer phase");
     check(!timer_tick_pending() && accumulator == 100,
           "adjustment does not generate a tick");
     ++test_ticks;
-    check(timer_tick_pending() && accumulator == 8,
+    check(timer_tick_pending() &&
+          accumulator == 100 + (TICK_HZ + 1) * 10 - 182,
           "next BIOS tick uses new frequency and preserved phase");
     timer_adjust_hz(-TICK_HZ_STEP);
-    check(timer_frequency == 8, "frequency decreases by one");
+    check(timer_frequency == TICK_HZ, "frequency decreases by one");
     timer_adjust_hz(-TICK_HZ_STEP);
-    check(timer_frequency == 7, "frequency decreases from initial value");
+    check(timer_frequency == TICK_HZ - 1,
+          "frequency decreases from initial value");
     timer_adjust_hz(INT_MAX);
     check(timer_frequency == 18, "maximum delta clamps without overflow");
     timer_adjust_hz(TICK_HZ_STEP);
@@ -68,7 +70,8 @@ static void test_frequency_adjustment(void)
     timer_stop();
     timer_adjust_hz(TICK_HZ_STEP);
     check(!timer_running && !timer_tick_pending() &&
-          accumulator == 8 && previous_ticks == 1235,
+          accumulator == 100 + (TICK_HZ + 1) * 10 - 182 &&
+          previous_ticks == 1235,
           "adjustment does not restart stopped timer");
 }
 

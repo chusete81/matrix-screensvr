@@ -9,9 +9,12 @@
 | Estado | Fase 6 completada; compilación, pruebas lógicas y lluvia validadas en DOSBox-X |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
-**Iteración 2:** fases 1-4 implementadas: densidad con arriba/abajo,
-frecuencia con `+` / `-`, color de nuevas gotas con `c` / `C` y lluvia
-ON/OFF con espacio. `q`/`Q` pone la lluvia en OFF, fija la frecuencia a `TICK_HZ_MAX` y sale cuando desaparece la última gota (tras `q` el espacio se ignora). Cualquier otra tecla provoca la salida.
+**Iteración 2:** controles de densidad con arriba/abajo, frecuencia con
+`+` / `-`, color de nuevas gotas con `c` / `C`, lluvia ON/OFF con espacio
+y restablecimiento de ajustes con `r` / `R`. `q`/`Q` pone la lluvia en OFF,
+fija la frecuencia a `TICK_HZ_MAX` y sale cuando desaparece la última gota
+(tras `q` el espacio y el restablecimiento de lluvia se ignoran). Cualquier
+otra tecla provoca la salida.
 Las acciones se detallan en «Controles interactivos».
 El plan de implementación está en `docs\plan2.md`.
 
@@ -135,6 +138,7 @@ también entre ticks.
 | `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 12 Hz | 1-18 Hz |
 | `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
 | Espacio | Alternar `rain_enabled` | ON | ON / OFF |
+| `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia | 50, 12 Hz, verde intenso, ON | Valores de `config.h` |
 | `q` / `Q` | Pone la lluvia en OFF, fija la frecuencia a `TICK_HZ_MAX` y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
 | Cualquier otra | Salida por el camino de limpieza normal | — | Incluye Esc, Ctrl+C y Ctrl+Break |
 
@@ -142,6 +146,18 @@ Cada evento leído del BIOS aplica una acción. Se acepta la repetición
 automática del teclado, sin antirrebote ni temporización propia; mantener
 espacio o `c` puede producir varias alternancias o cambios. Alcanzar un
 límite no convierte una tecla de control en tecla de salida.
+
+### 5. `r` / `R`: restablecer ajustes
+
+`r` y `R` restablecen inmediatamente la densidad a `DENSITY`, la frecuencia
+a `TICK_HZ`, el selector de color de nuevas gotas a `HEAD_COLOR` y la lluvia
+a ON. El ajuste de frecuencia se hace con `timer_set_hz()` sin reiniciar el
+temporizador ni su fase. Las gotas existentes y las escrituras pendientes
+conservan sus colores; solo las gotas creadas después del restablecimiento
+usan el color inicial.
+
+Si `q`/`Q` ya inició la salida gradual, `r`/`R` restablece los otros ajustes
+pero no reactiva la lluvia ni cancela la salida.
 
 ### 1. Flechas arriba/abajo: densidad
 
@@ -705,6 +721,11 @@ de 64 KiB; se mantiene la tabla estática de 110 gotas.
 La validación interactiva completa, Ctrl+C/Ctrl+Break por separado y
 hardware CGA real continúan pendientes.
 
+**Validación del restablecimiento:** `CONTROLS` comprueba `r`/`R`, los cuatro
+valores predeterminados, la conservación de gotas/escrituras pendientes y
+fase del temporizador, y que un restablecimiento no cancele una salida ya
+iniciada por `q`. La prueba interactiva continúa pendiente.
+
 **Validación de mutaciones del rastro:** `PHASE4` añade pruebas con
 aleatoriedad controlada: redondeo para poblaciones de 0 a 110, selección
 sin reemplazo, umbral inclusivo del 5 %, sustitución distinta del símbolo
@@ -751,6 +772,9 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
 - Colores: siete cambios devuelven al verde; todos los rastros son el color
   de su propia cabeza menos `0x08`, sin recolorear gotas previas ni la cola
   de escrituras pendiente.
+- `r` / `R`: restablece densidad, frecuencia, color de nuevas gotas y lluvia
+  según los valores iniciales, sin cambiar las gotas existentes ni reiniciar
+  la fase del temporizador; no cancela una salida iniciada por `q`.
 - OFF: cero creaciones tras procesar el espacio; las gotas ya creadas
   terminan normalmente y sus escrituras pendientes se respetan. ON vuelve
   a crear según la densidad, manteniendo todos los ajustes.

@@ -101,6 +101,50 @@ static void test_color_and_rain_keys(void)
     timer_stop();
 }
 
+static void test_reset_settings_key(void)
+{
+    unsigned long saved_ticks;
+
+    drops_init();
+    timer_start(TICK_HZ_MIN);
+    accumulator = 100;
+    saved_ticks = previous_ticks;
+    drops_adjust_density(DENSITY_STEP);
+    drops_cycle_color();
+    drops_toggle_rain();
+    drop_count = 1;
+    drops[0].head_color = 0x0B;
+    queue_write(1, 2, 'A', 0x03);
+
+    check(handle_key(0x1372) == 0, "lowercase r resets settings without quitting");
+    check(density == DENSITY && timer_frequency == TICK_HZ &&
+          head_color == HEAD_COLOR && rain_enabled,
+          "lowercase r restores all defaults");
+    check(drops[0].head_color == 0x0B && drop_count == 1 &&
+          pending_write_count == 1 && pending_writes[0].attribute == 0x03,
+          "reset preserves existing drops and pending writes");
+    check(accumulator == 100 && previous_ticks == saved_ticks &&
+          timer_running, "reset preserves timer phase");
+
+    drops_adjust_density(DENSITY_STEP);
+    drops_cycle_color();
+    drops_toggle_rain();
+    check(handle_key(0x1352) == 0, "uppercase R resets settings without quitting");
+    check(density == DENSITY && timer_frequency == TICK_HZ &&
+          head_color == HEAD_COLOR && rain_enabled,
+          "uppercase R restores all defaults");
+
+    drops_adjust_density(DENSITY_STEP);
+    drops_cycle_color();
+    drops_toggle_rain();
+    drops_request_quit();
+    check(handle_key(0x1372) == 0 && density == DENSITY &&
+          timer_frequency == TICK_HZ && head_color == HEAD_COLOR &&
+          !rain_enabled,
+          "reset does not cancel a pending quit");
+    timer_stop();
+}
+
 static void test_frequency_keys(void)
 {
     int index;
@@ -110,13 +154,13 @@ static void test_frequency_keys(void)
     timer_start(TICK_HZ);
     accumulator = 100;
     saved_ticks = previous_ticks;
-    check(handle_key(0x0D2B) == 0 && timer_frequency == 9,
+    check(handle_key(0x0D2B) == 0 && timer_frequency == TICK_HZ + 1,
           "main plus increases frequency without quitting");
-    check(handle_key(0x0C2D) == 0 && timer_frequency == 8,
+    check(handle_key(0x0C2D) == 0 && timer_frequency == TICK_HZ,
           "main minus decreases frequency without quitting");
-    check(handle_key(0x4E2B) == 0 && timer_frequency == 9,
+    check(handle_key(0x4E2B) == 0 && timer_frequency == TICK_HZ + 1,
           "keypad plus increases frequency");
-    check(handle_key(0x4A2D) == 0 && timer_frequency == 8,
+    check(handle_key(0x4A2D) == 0 && timer_frequency == TICK_HZ,
           "keypad minus decreases frequency");
     for (index = 0; index < 30; ++index) {
         check(handle_key(0x4A2D) == 0, "repeated minus never quits");
@@ -144,6 +188,7 @@ void main(void)
     test_density_keys();
     test_frequency_keys();
     test_color_and_rain_keys();
+    test_reset_settings_key();
     test_exit_keys();
     if (failures == 0) {
         fprintf(results, "PASS\n");

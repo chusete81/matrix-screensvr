@@ -2,6 +2,7 @@
 #define DROPS_H
 
 void drops_init(void);
+void drops_reset_settings(void);
 void drops_adjust_density(int delta);
 void drops_cycle_color(void);
 void drops_toggle_rain(void);

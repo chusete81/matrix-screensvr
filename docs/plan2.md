@@ -2,9 +2,10 @@
 
 ## Alcance y estado
 
-Fases 1-4 implementadas. La validación interactiva completa sigue pendiente;
-los resultados lógicos se recogen por fase. La especificación normativa
-está en `docs\diseno_tecnico.md`, sección «Controles interactivos».
+Fases 1-4 y el restablecimiento `r` / `R` implementados. La validación
+interactiva completa sigue pendiente; los resultados lógicos se recogen por
+fase. La especificación normativa está en `docs\diseno_tecnico.md`, sección
+«Controles interactivos».
 
 Se mantendrán C89, compatibilidad 8088/CGA, nombres de código en inglés,
 comentarios en español, nombres 8.3 y todos los artefactos en `target\`.
@@ -19,6 +20,7 @@ No se introducen PIT reprogramado, interfaces en pantalla ni dependencias.
 | Color | `c` y `C`; verde, cian, rojo, magenta, amarillo, blanco, azul y vuelta al verde; solo nuevas gotas |
 | Rastro | Atributo de cabeza menos `0x08`; sin gris oscuro/negro en el ciclo |
 | Espacio | ON inicial; OFF solo impide nacimientos; los demás controles siguen activos |
+| Restablecimiento | `r` / `R`; restaura densidad, frecuencia, selector de color y lluvia ON; las gotas existentes conservan el color |
 | Salida | Cualquier tecla no asignada, incluidos Esc, Ctrl+C y Ctrl+Break, con limpieza normal |
 
 Cada evento del BIOS cuenta como una pulsación, incluida la repetición
@@ -171,6 +173,25 @@ ya encoladas se dibujan sin descartarlas. Cambiar densidad, Hz y color en
 OFF y verificar sus efectos al volver a ON; reponer mediante el algoritmo
 normal, no llenando la tabla obligatoriamente.
 
+## 5. Implementar `r` / `R`: restablecer ajustes
+
+**Estado:** implementado. `CONTROLS` verifica ambos casos ASCII, el retorno
+sin salida, los cuatro valores iniciales, la conservación de gotas y
+escrituras pendientes, y la fase del temporizador. También verifica que el
+restablecimiento no reactive lluvia ni cancele la salida iniciada por `q`.
+La prueba interactiva sigue pendiente.
+
+`handle_key()` delega el restablecimiento de densidad, color y lluvia en
+`drops_reset_settings()` y establece `TICK_HZ` mediante `timer_set_hz()`.
+Así se mantienen encapsulados los ajustes de gotas y no se reinicia el
+acumulador ni la referencia al último tick BIOS. Una salida ya solicitada
+tiene prioridad y mantiene la lluvia desactivada.
+
+**Aceptación:** `r` y `R` restauran la densidad, frecuencia, color y estado
+de lluvia configurados sin provocar salida, borrar o recolorear gotas ni
+reiniciar la fase del temporizador. Tras `q`, el restablecimiento no debe
+crear gotas ni impedir que termine la salida gradual.
+
 ## Validación incremental e integración
 
 En cada paso se añadirán primero sus casos lógicos y después se comprobará
@@ -185,7 +206,7 @@ su integración. Se reutilizarán Open Watcom, DOSBox-X y el patrón de
    ejemplo `tests\controls.c`, incluyendo `main.c` con su punto de entrada
    renombrado para la prueba y sustituyendo las dependencias necesarias.
    Comprobar acciones, argumentos y retorno para controles, extremos,
-   ASCII no asignados, otras flechas, Esc, `0000h` y `2E03h`.
+   `r`/`R`, ASCII no asignados, otras flechas, Esc, `0000h` y `2E03h`.
 3. Añadir pruebas del módulo real del temporizador, por ejemplo
    `tests\timertst.c`, siguiendo la inclusión de módulo para observar su
    estado privado sin añadir getters de producción solo para pruebas.

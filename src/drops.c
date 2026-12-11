@@ -209,6 +209,13 @@ void drops_init(void)
     quit_requested = 0;
 }
 
+void drops_reset_settings(void)
+{
+    density = DENSITY;
+    head_color = HEAD_COLOR;
+    rain_enabled = !quit_requested;
+}
+
 void drops_cycle_color(void)
 {
     ++head_color;
