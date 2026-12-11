@@ -6,7 +6,7 @@
 | Lenguaje | C (C89); extensiones de Open Watcom solo si son necesarias |
 | Plataforma destino | MS-DOS de 16 bits, modo real, CPU 8088 y adaptador CGA |
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
-| Estado | Fase 3 completada; vídeo, teclado e intervalos temporizados implementados |
+| Estado | Fase 4 completada; lógica de gotas y aleatoriedad implementadas |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
 
 ---
@@ -220,6 +220,11 @@ estado:
 Como el bucle ejecuta "dibujar → calcular", una gota creada en un tick
 aparece en pantalla en el siguiente redibujado (un frame de retraso); se
 acepta.
+
+`drops_update()` prepara las escrituras del siguiente frame en el orden en
+que se producen. `drops_draw()` las aplica y vacía esa cola. Así el bucle de
+la fase 5 puede dibujar antes de calcular el estado siguiente sin reordenar
+los solapamientos ni regenerar símbolos que ya estaban en el rastro.
 
 El resultado es una subida progresiva desde 0 al arrancar y una población
 que oscila por debajo de `max_drops`, normalmente cerca de la densidad.

@@ -1,10 +1,193 @@
 #include "drops.h"
+
+#include "video.h"
 #include "config.h"
+#include "rng.h"
+
+#define SCREEN_WIDTH 80
+#define SCREEN_HEIGHT 25
+#define MAX_DROPS (100 * (100 + DENSITY_TOLERANCE_PCT) / 100)
+#define MAX_PENDING_WRITES (MAX_DROPS * 4)
+
+struct drop {
+    int column;
+    int row;
+    int trail_length;
+    int trail_count;
+    int speed;
+    int advance;
+    unsigned char head_symbol;
+    unsigned char trail_symbols[TRAIL_MAX];
+};
+
+struct video_write {
+    unsigned char column;
+    unsigned char row;
+    unsigned char symbol;
+    unsigned char attribute;
+};
+
+static struct drop drops[MAX_DROPS];
+static struct video_write pending_writes[MAX_PENDING_WRITES];
+static unsigned int drop_count;
+static unsigned int pending_write_count;
+static int density = DENSITY;
+
+static char symbols[] = {
+    '!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/',
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+    ':', ';', '<', '=', '>', '?', '@',
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+    'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+    '[', '\\', ']', '^', '_', '`',
+    'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm',
+    'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
+    '{', '|', '}', '~'
+};
+
+static int symbol_count = 94;
+
+static void queue_write(int column, int row, unsigned char symbol,
+                        unsigned char attribute)
+{
+    struct video_write *write;
+
+    if (column < 0 || column >= SCREEN_WIDTH ||
+        row < 0 || row >= SCREEN_HEIGHT) {
+        return;
+    }
+
+    if (pending_write_count >= MAX_PENDING_WRITES) {
+        return;
+    }
+
+    write = &pending_writes[pending_write_count];
+    write->column = (unsigned char)column;
+    write->row = (unsigned char)row;
+    write->symbol = symbol;
+    write->attribute = attribute;
+    ++pending_write_count;
+}
+
+static unsigned char random_symbol(void)
+{
+    return (unsigned char)symbols[random_range(0, symbol_count - 1)];
+}
+
+static void create_drop(void)
+{
+    struct drop *drop;
+
+    if (drop_count >= MAX_DROPS) {
+        return;
+    }
+
+    drop = &drops[drop_count];
+    drop->column = random_range(0, SCREEN_WIDTH - 1);
+    drop->row = random_range(0, SCREEN_HEIGHT - 1);
+    drop->trail_length = random_range(TRAIL_MIN, TRAIL_MAX);
+    drop->trail_count = 0;
+    drop->speed = random_range(SPEED_MIN_PCT, 100);
+    drop->advance = random_range(0, 99);
+    drop->head_symbol = random_symbol();
+    ++drop_count;
+
+    queue_write(drop->column, drop->row, drop->head_symbol, HEAD_COLOR);
+}
+
+static void remove_drop(unsigned int index)
+{
+    --drop_count;
+    if (index != drop_count) {
+        drops[index] = drops[drop_count];
+    }
+}
+
+static void advance_drop(struct drop *drop)
+{
+    int old_row;
+    int trail_index;
+    int was_full;
+
+    old_row = drop->row;
+    was_full = drop->trail_count >= drop->trail_length;
+
+    trail_index = drop->trail_length - 1;
+    while (trail_index > 0) {
+        drop->trail_symbols[trail_index] =
+            drop->trail_symbols[trail_index - 1];
+        --trail_index;
+    }
+    drop->trail_symbols[0] = drop->head_symbol;
+
+    if (drop->trail_count < drop->trail_length) {
+        ++drop->trail_count;
+    }
+
+    queue_write(drop->column, old_row, drop->head_symbol, TRAIL_COLOR);
+
+    ++drop->row;
+    drop->head_symbol = random_symbol();
+    queue_write(drop->column, drop->row, drop->head_symbol, HEAD_COLOR);
+
+    if (was_full) {
+        queue_write(drop->column, drop->row - drop->trail_length - 1,
+                    ' ', 0x00);
+    }
+}
 
 void drops_init(void)
 {
+    drop_count = 0;
+    pending_write_count = 0;
+}
+
+void drops_draw(void)
+{
+    unsigned int index;
+    struct video_write *write;
+
+    for (index = 0; index < pending_write_count; ++index) {
+        write = &pending_writes[index];
+        video_put(write->column, write->row, write->symbol, write->attribute);
+    }
+
+    pending_write_count = 0;
 }
 
 void drops_update(void)
 {
+    unsigned int index;
+    int maximum;
+    int missing;
+    int alive;
+    int new_count;
+    int new_index;
+
+    index = 0;
+    while (index < drop_count) {
+        drops[index].advance += drops[index].speed;
+        if (drops[index].advance >= 100) {
+            drops[index].advance -= 100;
+            advance_drop(&drops[index]);
+        }
+
+        if (drops[index].row - drops[index].trail_count >= SCREEN_HEIGHT) {
+            remove_drop(index);
+        } else {
+            ++index;
+        }
+    }
+
+    alive = (int)drop_count;
+    maximum = density * (100 + DENSITY_TOLERANCE_PCT) / 100;
+    missing = maximum - alive;
+    if (missing <= 0) {
+        return;
+    }
+
+    new_count = random_range(1, missing);
+    for (new_index = 0; new_index < new_count; ++new_index) {
+        create_drop();
+    }
 }

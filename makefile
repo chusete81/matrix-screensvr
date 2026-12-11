@@ -1,5 +1,6 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
+PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 
 OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
 
@@ -41,8 +42,19 @@ $(TARGET_DIR)\rng.obj: $(TARGET_DIR) src\rng.c src\rng.h
 $(TARGET_DIR)\drops.obj: $(TARGET_DIR) src\drops.c src\drops.h src\config.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=drops.obj ..\src\drops.c
 
+$(TARGET_DIR)\phase4.obj: $(TARGET_DIR) tests\phase4.c src\drops.c src\config.h src\rng.h src\video.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=phase4.obj ..\tests\phase4.c
+
+$(PHASE4_TEST): $(TARGET_DIR)\phase4.obj $(TARGET_DIR)\rng.obj
+	wlink system com name $(PHASE4_TEST) file {$(TARGET_DIR)\phase4.obj $(TARGET_DIR)\rng.obj} option quiet
+
 run: $(TARGET) .SYMBOLIC
 	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "MATRIX.COM"
+
+test: $(PHASE4_TEST) .SYMBOLIC
+	@if exist $(TARGET_DIR)\PHASE4.TXT del $(TARGET_DIR)\PHASE4.TXT
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "PHASE4.COM"
+	@findstr /x "PASS" $(TARGET_DIR)\PHASE4.TXT > nul
 
 clean: .SYMBOLIC
 	@if exist $(TARGET_DIR) rmdir /s /q $(TARGET_DIR)

@@ -8,8 +8,9 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   adaptador **CGA**, modo texto 80x25. Ejecutable `.COM`.
 - La especificación completa y vigente está en `docs\diseno_tecnico.md`.
   Léela antes de cambiar código y mantenla actualizada con cada decisión.
-- Fase actual: fase 3 completada; vídeo, teclado y temporizador
-  implementados. La animación se integrará en fases posteriores.
+- Fase actual: fase 4 completada; vídeo, teclado, temporizador, aleatoriedad
+  y estado de gotas implementados. La integración de la animación corresponde
+  a la fase 5.
 
 ## Convenciones
 

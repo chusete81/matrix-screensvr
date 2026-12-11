@@ -117,6 +117,21 @@ y conservar el orden de apagado `timer_stop()`, `keyboard_exit()` y
 velocidades, crecimiento y desaparición del rastro, capacidad de la tabla y
 regla de reposición de gotas.
 
+**Cierre de fase 4:** completada. `rng.c` siembra `rand()` con los ticks del
+BIOS y ofrece rangos inclusivos; `drops.c` mantiene hasta 110 gotas con
+velocidad/acumulador, símbolos de rastro, reposición de población y una cola
+de escrituras diferidas para conservar el orden de solapamiento entre el
+dibujo y la actualización. `wmake test` ejecuta en DOSBox-X comprobaciones de
+rangos aleatorios, los 94 símbolos, límites/crecimiento, capacidad, formación
+y borrado del rastro y desaparición de gotas. El test escribe `PASS` y el
+objetivo comprueba ese resultado.
+
+**Evaluación de fases posteriores:** fase 5 conectará `rng_seed()` y
+`drops_init()` al inicio. En cada tick debe llamar primero a `drops_draw()` y
+después a `drops_update()`; las escrituras generadas por la actualización
+aparecen en el siguiente frame, respetando los solapamientos y el desfase de
+creación definidos.
+
 ## Fase 5: Integración de la animación
 
 - Conectar `main.c` con temporizador, teclado, gotas y vídeo.
