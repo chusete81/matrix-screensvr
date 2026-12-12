@@ -287,6 +287,14 @@ rastro, número de filas de rastro ya dibujadas, velocidad y acumulador de
 avance. Desde la iteración 2 guarda además el atributo de cabeza capturado
 al crearla; el atributo de rastro se deriva de él.
 
+Los símbolos del rastro se almacenan en un buffer circular por gota. El índice
+lógico 0 corresponde siempre a la celda justo detrás de la cabeza; los índices
+siguientes representan celdas cada vez más antiguas. Al avanzar, se mueve el
+inicio del anillo y se escribe el símbolo de la cabeza anterior en la nueva
+posición 0, sin copiar el resto del buffer. El orden lógico, las posiciones en
+pantalla, el crecimiento y el borrado del extremo no cambian. Las mutaciones
+traducen su índice lógico a la posición física correspondiente.
+
 **Interacción entre gotas:** pueden coexistir varias gotas en la misma
 columna. No hay detección de colisiones: la que escribe después sobrescribe
 a la otra. En particular, el espacio de borrado de una gota puede eliminar
@@ -763,6 +771,12 @@ anterior, límites visibles con cabeza fuera de pantalla, conservación de
 cabeza/color y cola de vídeo. También cubre gotas sin rastro, conjunto de
 un símbolo, mutación sin avance, lluvia OFF, salida diferida, exclusión de
 gotas eliminadas y recién creadas y capacidad de cola con población máxima.
+
+**Validación del buffer circular:** `PHASE4` comprueba el orden lógico y el
+crecimiento en cada avance para todas las longitudes entre `TRAIL_MIN` y
+`TRAIL_MAX`, incluyendo el llenado y varios envolvimientos del índice. Las
+pruebas de mutación usan un inicio desplazado para comprobar que la selección
+de celdas visibles y la escritura de vídeo no dependen del orden físico.
 
 **Validación de la optimización 1 (generador aleatorio):** builds limpios
 optimizado y `DEBUG=1`; `PHASE4`, `CONTROLS` y `TIMERTST` dieron `PASS` en

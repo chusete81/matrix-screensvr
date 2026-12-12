@@ -10,10 +10,10 @@ que todavía no se ha realizado.
 
 El coste crece con la población de gotas y la frecuencia. El límite actual es
 220 gotas y 18 Hz. En cada tick se recorren todas las gotas; cada gota que
-avanza desplaza hasta 19 bytes de rastro, genera un símbolo y prepara entre
-dos y tres escrituras de vídeo. La mutación añade selección aleatoria y
-escrituras. Por tanto, las medidas que reducen trabajo por gota o por avance
-tienen prioridad sobre microoptimizaciones del bucle.
+avanza genera un símbolo y prepara entre dos y tres escrituras de vídeo.
+La mutación añade selección aleatoria y escrituras. Por tanto, las medidas
+que reducen trabajo por gota o por avance tienen prioridad sobre
+microoptimizaciones del bucle.
 
 ## Prioridad de las medidas
 
@@ -48,11 +48,17 @@ velocidad o mutación.
 
 ### 2. Evitar desplazar el rastro completo al avanzar una gota
 
-**Impacto teórico: muy alto. Riesgo de cambio visual: medio.**
+**Impacto teórico: muy alto. Riesgo de cambio visual: bajo.**
 
-`advance_drop()` copia cada símbolo del rastro una posición en cada avance,
-hasta `TRAIL_MAX - 1` asignaciones. Como muchas gotas avanzan en cada tick,
-el trabajo es proporcional a `gotas que avanzan * longitud del rastro`.
+**Estado: implementado.** Cada gota guarda el rastro en un buffer circular:
+avanzar actualiza su índice y escribe el símbolo nuevo, sin desplazar los
+demás bytes. Lectura, mutación y pruebas usan el orden lógico del rastro.
+Builds y `wmake test` con `PASS`; pendiente de validación en el 8088 real.
+Detalle en «Concepto de gota» de `docs\diseno_tecnico.md`.
+
+Antes, `advance_drop()` copiaba cada símbolo del rastro una posición en cada
+avance, hasta `TRAIL_MAX - 1` asignaciones. En el anillo, ese trabajo es
+constante por avance, independiente de la longitud del rastro.
 
 - Representar el rastro como un buffer circular por gota, con un índice de
   cabeza/posición de inserción.

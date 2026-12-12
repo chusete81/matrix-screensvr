@@ -14,6 +14,7 @@ struct drop {
     int row;
     int trail_length;
     int trail_count;
+    int trail_start;
     int speed;
     int advance;
     unsigned char head_symbol;
@@ -46,6 +47,28 @@ static const unsigned char symbols[] = {
 };
 
 static int symbol_count = sizeof(symbols) / sizeof(symbols[0]);
+
+static int trail_physical_index(struct drop *drop, int trail_index)
+{
+    int physical_index;
+
+    physical_index = drop->trail_start + trail_index;
+    if (physical_index >= drop->trail_length) {
+        physical_index -= drop->trail_length;
+    }
+    return physical_index;
+}
+
+static unsigned char trail_symbol_at(struct drop *drop, int trail_index)
+{
+    return drop->trail_symbols[trail_physical_index(drop, trail_index)];
+}
+
+static void set_trail_symbol(struct drop *drop, int trail_index,
+                             unsigned char symbol)
+{
+    drop->trail_symbols[trail_physical_index(drop, trail_index)] = symbol;
+}
 
 static void queue_write(int column, int row, unsigned char symbol,
                         unsigned char attribute)
@@ -87,6 +110,7 @@ static void create_drop(void)
     drop->row = random_range(0, SCREEN_HEIGHT - 1);
     drop->trail_length = random_range(TRAIL_MIN, TRAIL_MAX);
     drop->trail_count = 0;
+    drop->trail_start = 0;
     drop->speed = random_range(SPEED_MIN_PCT, 100);
     drop->advance = random_range(0, 99);
     drop->head_symbol = random_symbol();
@@ -112,19 +136,17 @@ static void remove_drop(unsigned int index)
 static void advance_drop(struct drop *drop)
 {
     int old_row;
-    int trail_index;
     int was_full;
 
     old_row = drop->row;
     was_full = drop->trail_count >= drop->trail_length;
 
-    trail_index = drop->trail_length - 1;
-    while (trail_index > 0) {
-        drop->trail_symbols[trail_index] =
-            drop->trail_symbols[trail_index - 1];
-        --trail_index;
+    if (drop->trail_start == 0) {
+        drop->trail_start = drop->trail_length - 1;
+    } else {
+        --drop->trail_start;
     }
-    drop->trail_symbols[0] = drop->head_symbol;
+    set_trail_symbol(drop, 0, drop->head_symbol);
 
     if (drop->trail_count < drop->trail_length) {
         ++drop->trail_count;
@@ -165,8 +187,8 @@ static void mutate_trail(struct drop *drop)
     index = random_range(first, last);
     do {
         symbol = random_symbol();
-    } while (symbol == drop->trail_symbols[index]);
-    drop->trail_symbols[index] = symbol;
+    } while (symbol == trail_symbol_at(drop, index));
+    set_trail_symbol(drop, index, symbol);
     queue_write(drop->column, drop->row - index - 1, symbol,
                 drop->trail_color);
 }

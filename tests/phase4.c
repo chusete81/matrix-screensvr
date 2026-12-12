@@ -113,6 +113,8 @@ static int valid_drop_state(void)
             drop->row < 0 || drop->row > 50 ||
             drop->trail_length < TRAIL_MIN ||
             drop->trail_length > TRAIL_MAX ||
+            drop->trail_start < 0 ||
+            drop->trail_start >= drop->trail_length ||
             drop->trail_count < 0 ||
             drop->trail_count > drop->trail_length ||
             drop->speed < SPEED_MIN_PCT || drop->speed > 100 ||
@@ -124,7 +126,7 @@ static int valid_drop_state(void)
 
         for (symbol_index = 0; symbol_index < drop->trail_count;
              ++symbol_index) {
-            if (!valid_symbol(drop->trail_symbols[symbol_index])) {
+            if (!valid_symbol(trail_symbol_at(drop, symbol_index))) {
                 return 0;
             }
         }
@@ -239,6 +241,7 @@ static void test_growth_and_capacity(void)
     drop->row = 0;
     drop->trail_length = TRAIL_MIN;
     drop->trail_count = 0;
+    drop->trail_start = 0;
     drop->speed = SPEED_MIN_PCT;
     drop->advance = 0;
     drop->head_symbol = 'A';
@@ -364,6 +367,7 @@ static void test_trail_and_removal(void)
     drop->row = 10;
     drop->trail_length = 3;
     drop->trail_count = 0;
+    drop->trail_start = 0;
     drop->speed = 100;
     drop->advance = 0;
     drop->head_symbol = 'A';
@@ -399,6 +403,57 @@ static void test_trail_and_removal(void)
     check(test_screen[24][10][0] == ' ' &&
           test_screen[24][10][1] == 0,
           "last visible trail cell erased on removal");
+
+    drops_init();
+}
+
+static void test_circular_trail_order(void)
+{
+    int length;
+    int step;
+    int index;
+    int expected_count;
+    unsigned char expected[TRAIL_MAX];
+    struct drop *drop;
+
+    drops_init();
+    drop_count = 1;
+    drop = &drops[0];
+    drop->column = 0;
+    drop->row = 0;
+    drop->speed = 100;
+    drop->advance = 0;
+    drop->head_color = HEAD_COLOR;
+
+    for (length = TRAIL_MIN; length <= TRAIL_MAX; ++length) {
+        drop->trail_length = length;
+        drop->trail_count = 0;
+        drop->trail_start = 0;
+        expected_count = 0;
+        begin_random_script();
+
+        for (step = 0; step < length + 2; ++step) {
+            drop->head_symbol = symbols[step % symbol_count];
+            for (index = expected_count; index > 0; --index) {
+                expected[index] = expected[index - 1];
+            }
+            expected[0] = drop->head_symbol;
+            if (expected_count < length) {
+                ++expected_count;
+            }
+            expect_random(0, symbol_count - 1, 54);
+            advance_drop(drop);
+            check(drop->trail_count == expected_count,
+                  "circular trail count grows to configured length");
+            for (index = 0; index < expected_count; ++index) {
+                check(trail_symbol_at(drop, index) == expected[index],
+                      "circular trail preserves logical order after wrap");
+            }
+            pending_write_count = 0;
+        }
+
+        end_random_script();
+    }
 
     drops_init();
 }
@@ -537,13 +592,14 @@ static void prepare_mutation_drops(int count)
         drop->row = 10;
         drop->trail_length = 3;
         drop->trail_count = 3;
+        drop->trail_start = drop->trail_length - 1;
         drop->speed = 50;
         drop->advance = 0;
         drop->head_symbol = symbols[54];
         drop->head_color = 0x0D;
         drop->trail_color = 0x05;
         for (trail_index = 0; trail_index < 3; ++trail_index) {
-            drop->trail_symbols[trail_index] = symbols[0];
+            set_trail_symbol(drop, trail_index, symbols[0]);
         }
     }
 }
@@ -592,9 +648,9 @@ static void test_trail_mutation(void)
     mutate_trails();
     end_random_script();
     check(pending_write_count == 2 &&
-          drops[0].trail_symbols[2] == symbols[28] &&
-          drops[14].trail_symbols[2] == symbols[28] &&
-          drops[1].trail_symbols[2] == symbols[0],
+          trail_symbol_at(&drops[0], 2) == symbols[28] &&
+          trail_symbol_at(&drops[14], 2) == symbols[28] &&
+          trail_symbol_at(&drops[1], 2) == symbols[0],
           "selection without replacement and inclusive probability bounds");
     drops_draw();
     check(test_screen[7][0][0] == symbols[28] &&
@@ -619,7 +675,7 @@ static void test_trail_mutation(void)
     mutate_trail(&drops[0]);
     end_random_script();
     check(pending_write_count == 1 && pending_writes[0].row == 24 &&
-          drops[0].trail_symbols[0] == symbols[0],
+          trail_symbol_at(&drops[0], 0) == symbols[0],
           "offscreen head restricts mutation to visible trail");
 
     prepare_mutation_drops(1);
@@ -629,7 +685,7 @@ static void test_trail_mutation(void)
     mutate_trail(&drops[0]);
     end_random_script();
     check(pending_writes[0].row == 0 &&
-          drops[0].trail_symbols[2] == symbols[0],
+          trail_symbol_at(&drops[0], 2) == symbols[0],
           "mutation excludes trail above screen");
 
     prepare_mutation_drops(1);
@@ -681,7 +737,8 @@ static void test_trail_mutation(void)
     drops_update();
     end_random_script();
     drops_draw();
-    check(drops[0].row == 11 && drops[0].trail_symbols[0] == symbols[28] &&
+    check(drops[0].row == 11 &&
+          trail_symbol_at(&drops[0], 0) == symbols[28] &&
           drops[0].head_symbol == symbols[29] &&
           test_screen[10][0][0] == symbols[28] &&
           test_screen[10][0][1] == 0x05 &&
@@ -765,6 +822,7 @@ void main(void)
     test_density_adjustment();
     test_overwrite_order();
     test_trail_and_removal();
+    test_circular_trail_order();
     test_drop_colors();
     test_rain_toggle();
     test_trail_mutation();
