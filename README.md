@@ -72,8 +72,8 @@ Usa `c` / `C` para cambiar el color de las nuevas gotas y espacio para
 alternar la creación de lluvia; las gotas existentes siguen cayendo.
 El color también avanza automáticamente cada 60 segundos, con el mismo
 ciclo que `c`, sin recolorear gotas existentes. El intervalo no depende de
-la frecuencia de animación, sigue contando con lluvia OFF y no se reinicia
-al pulsar `c` o `r`.
+la frecuencia de animación y sigue contando con lluvia OFF. Cada pulsación
+de `c` / `C` o `r` / `R` reinicia la espera completa de 60 segundos.
 Pulsa `r` / `R` para restablecer densidad, frecuencia, color de nuevas gotas
 y lluvia ON a sus valores iniciales, sin alterar las gotas que ya existen.
 Pulsa cualquier otra tecla para salir. La pantalla se borra al terminar.

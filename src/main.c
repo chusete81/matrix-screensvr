@@ -30,11 +30,13 @@ static int handle_key(unsigned int key)
     case 'c':
     case 'C':
         drops_cycle_color();
+        timer_reset_color_cycle();
         return 0;
     case 'r':
     case 'R':
         drops_reset_settings();
         timer_set_hz(TICK_HZ);
+        timer_reset_color_cycle();
         return 0;
     case 'q':
     case 'Q':

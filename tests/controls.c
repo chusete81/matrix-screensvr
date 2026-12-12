@@ -185,11 +185,20 @@ static void test_automatic_color(void)
     queue_write(1, 2, 'A', TRAIL_COLOR);
     color_cycle_ticks = COLOR_CYCLE_TICKS - 1;
     handle_key(0x2E63);
-    check(color_cycle_ticks == COLOR_CYCLE_TICKS - 1,
-          "manual color does not postpone automatic deadline");
+    check(color_cycle_ticks == 0,
+          "lowercase c restarts automatic color interval");
+    color_cycle_ticks = COLOR_CYCLE_TICKS - 1;
+    handle_key(0x2E43);
+    check(color_cycle_ticks == 0,
+          "uppercase C restarts automatic color interval");
+    color_cycle_ticks = COLOR_CYCLE_TICKS - 1;
     handle_key(0x1372);
-    check(color_cycle_ticks == COLOR_CYCLE_TICKS - 1,
-          "reset does not postpone automatic deadline");
+    check(color_cycle_ticks == 0,
+          "lowercase r restarts automatic color interval");
+    color_cycle_ticks = COLOR_CYCLE_TICKS - 1;
+    handle_key(0x1352);
+    check(color_cycle_ticks == 0,
+          "uppercase R restarts automatic color interval");
     drops_toggle_rain();
     for (index = 0; index < 7; ++index) {
         color_cycle_ticks = COLOR_CYCLE_TICKS;

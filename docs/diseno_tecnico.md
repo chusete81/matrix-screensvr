@@ -155,7 +155,8 @@ a `TICK_HZ`, el selector de color de nuevas gotas a `HEAD_COLOR` y la lluvia
 a ON. El ajuste de frecuencia se hace con `timer_set_hz()` sin reiniciar el
 temporizador ni su fase. Las gotas existentes y las escrituras pendientes
 conservan sus colores; solo las gotas creadas después del restablecimiento
-usan el color inicial.
+usan el color inicial. También se reinicia la espera completa de 60 segundos
+para el siguiente cambio automático de color.
 
 Si `q`/`Q` ya inició la salida gradual, `r`/`R` restablece los otros ajustes
 pero no reactiva la lluvia ni cancela la salida.
@@ -238,7 +239,10 @@ el bucle principal llama a `drops_cycle_color()`, exactamente igual que
 `c`/`C`, antes de crear las gotas del siguiente frame. Solo cambia el
 selector de nuevas gotas; las existentes y las escrituras pendientes se
 conservan. El ciclo sigue activo con lluvia OFF y durante la salida gradual.
-Ni `c`/`C`, ni `r`/`R`, ni los ajustes de frecuencia reinician el intervalo.
+Cada pulsación de `c`/`C` o `r`/`R` reinicia el intervalo completo de
+60 segundos mediante `timer_reset_color_cycle()`, sin alterar la fase de
+animación. `c`/`C` conserva la frecuencia; `r`/`R` la restablece a `TICK_HZ`.
+Los ajustes de frecuencia con `+`/`-` no reinician el intervalo.
 
 El módulo de temporizador acumula ticks BIOS transcurridos, no frames de
 animación. Usa la aproximación existente de 18,2 Hz: 60 segundos equivalen
@@ -476,6 +480,7 @@ void timer_set_hz(int hz);
 void timer_adjust_hz(int delta);
 int  timer_tick_pending(void);
 int  timer_color_cycle_pending(void);
+void timer_reset_color_cycle(void);
 void timer_stop(void);
 ```
 
@@ -505,7 +510,10 @@ fotogramas irregulares.
 - `timer_tick_pending()` también contabiliza el tiempo real transcurrido
   para el ciclo de color. `timer_color_cycle_pending()` consume un intervalo
   completo por llamada; devuelve cero si no hay ninguno o está detenido.
-  `timer_start()` reinicia ambos acumuladores. El intervalo de color se
+  `timer_start()` reinicia ambos acumuladores.
+  `timer_reset_color_cycle()` descarta los intervalos de color pendientes y
+  toma como referencia el reloj BIOS actual, sin modificar el reloj de
+  animación ni arrancar un temporizador detenido. El intervalo de color se
   configura en `src\config.h` con `COLOR_CYCLE_SECONDS` (60 por defecto,
   entero positivo).
 

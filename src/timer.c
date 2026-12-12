@@ -8,6 +8,7 @@
 #define COLOR_CYCLE_TICKS (COLOR_CYCLE_SECONDS * 182UL / 10)
 
 static unsigned long previous_ticks;
+static unsigned long color_previous_ticks;
 static unsigned long color_cycle_ticks;
 static unsigned int accumulator;
 static int timer_frequency;
@@ -32,6 +33,7 @@ void timer_start(int frequency)
 {
     timer_set_hz(frequency);
     previous_ticks = read_bios_ticks();
+    color_previous_ticks = previous_ticks;
     accumulator = 0;
     color_cycle_ticks = 0;
     timer_running = 1;
@@ -73,12 +75,13 @@ int timer_tick_pending(void)
         return 0;
     }
 
-    if (current_ticks < previous_ticks) {
-        elapsed_ticks = BIOS_TICKS_PER_DAY - previous_ticks + current_ticks;
+    if (current_ticks < color_previous_ticks) {
+        elapsed_ticks = BIOS_TICKS_PER_DAY - color_previous_ticks + current_ticks;
     } else {
-        elapsed_ticks = current_ticks - previous_ticks;
+        elapsed_ticks = current_ticks - color_previous_ticks;
     }
     color_cycle_ticks += elapsed_ticks;
+    color_previous_ticks = current_ticks;
     previous_ticks = current_ticks;
 
     accumulator += (unsigned int)(timer_frequency * 10);
@@ -98,6 +101,12 @@ int timer_color_cycle_pending(void)
 
     color_cycle_ticks -= COLOR_CYCLE_TICKS;
     return 1;
+}
+
+void timer_reset_color_cycle(void)
+{
+    color_previous_ticks = read_bios_ticks();
+    color_cycle_ticks = 0;
 }
 
 void timer_stop(void)

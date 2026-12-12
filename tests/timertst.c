@@ -175,6 +175,48 @@ static void test_color_cycle(void)
     timer_stop();
 }
 
+static void test_color_cycle_reset(void)
+{
+    unsigned long saved_ticks;
+    unsigned int saved_accumulator;
+
+    test_ticks = 100;
+    timer_start(TICK_HZ);
+    test_ticks += COLOR_CYCLE_TICKS * 3 / 4;
+    timer_tick_pending();
+    saved_ticks = previous_ticks;
+    saved_accumulator = accumulator;
+    ++test_ticks;
+    timer_reset_color_cycle();
+    check(color_cycle_ticks == 0 && color_previous_ticks == test_ticks,
+          "manual reset anchors color interval to current BIOS time");
+    check(previous_ticks == saved_ticks && accumulator == saved_accumulator &&
+          timer_frequency == TICK_HZ && timer_running,
+          "color reset preserves animation clock and frequency");
+    timer_tick_pending();
+    check(color_cycle_ticks == 0 && !timer_color_cycle_pending(),
+          "unpolled time before reset is not counted again");
+    test_ticks += COLOR_CYCLE_TICKS / 4;
+    timer_tick_pending();
+    check(!timer_color_cycle_pending(),
+          "old fifteen-second deadline no longer changes color");
+    test_ticks += COLOR_CYCLE_TICKS * 3 / 4 - 1;
+    timer_tick_pending();
+    check(!timer_color_cycle_pending(),
+          "reset requires a complete new interval");
+    ++test_ticks;
+    timer_tick_pending();
+    check(timer_color_cycle_pending() && !timer_color_cycle_pending(),
+          "automatic change occurs sixty seconds after reset");
+    color_cycle_ticks = COLOR_CYCLE_TICKS * 2;
+    timer_reset_color_cycle();
+    check(!timer_color_cycle_pending(), "reset clears pending color changes");
+    timer_stop();
+    timer_reset_color_cycle();
+    check(!timer_running && !timer_tick_pending(),
+          "color reset does not start a stopped timer");
+}
+
 void main(void)
 {
     results = fopen("TIMERTST.TXT", "w");
@@ -184,6 +226,7 @@ void main(void)
     test_frequency_adjustment();
     test_tick_rates();
     test_color_cycle();
+    test_color_cycle_reset();
     test_bios_integration();
     if (failures == 0) {
         fprintf(results, "PASS\n");
