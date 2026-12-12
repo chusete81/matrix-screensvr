@@ -1,5 +1,6 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
+COPY_DIRS = "E:\DosBoxData\C" "E:\RetroComp\FTP server"
 PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
 CONTROLS_OBJECTS = $(TARGET_DIR)\controls.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj
@@ -10,14 +11,21 @@ OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.ob
 
 !ifdef DEBUG
 CFLAGS = -0 -ms -bt=dos -d2 -s -zq
+BUILD_FLAGS = DEBUG=$(DEBUG)
 !else
 CFLAGS = -0 -ms -bt=dos -obehiklnotx -oe=40 -zp1 -s -zq
+BUILD_FLAGS =
 !endif
 
-all: $(TARGET)
+all: prepare .SYMBOLIC
+	wmake $(BUILD_FLAGS) $(TARGET)
+
+prepare: .SYMBOLIC
+	wmake clean
 
 $(TARGET): $(OBJECTS)
 	wlink system com name $(TARGET) file {$(OBJECTS)} option quiet,map=$(TARGET_DIR)\MATRIX.MAP
+	@cmd /c "for %d in ($(COPY_DIRS)) do @if exist "%~d\." (copy /y "$(TARGET)" "%~d\MATRIX.COM" > nul || exit /b 1)"
 
 $(TARGET_DIR):
 	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)
@@ -70,15 +78,21 @@ $(TARGET_DIR)\vidbench.obj: $(TARGET_DIR) tests\vidbench.c src\video.h
 $(VIDBENCH): $(TARGET_DIR)\vidbench.obj $(TARGET_DIR)\video.obj
 	wlink system com name $(VIDBENCH) file {$(TARGET_DIR)\vidbench.obj $(TARGET_DIR)\video.obj} option quiet
 
-bench: $(VIDBENCH) .SYMBOLIC
+bench: prepare .SYMBOLIC
+	wmake $(BUILD_FLAGS) benchmark
+
+benchmark: $(VIDBENCH) .SYMBOLIC
 	@if exist $(TARGET_DIR)\VIDBENCH.TXT del $(TARGET_DIR)\VIDBENCH.TXT
 	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "VIDBENCH.COM"
 	@type $(TARGET_DIR)\VIDBENCH.TXT
 
-run: $(TARGET) .SYMBOLIC
+run: all .SYMBOLIC
 	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "MATRIX.COM"
 
-test: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) .SYMBOLIC
+test: prepare .SYMBOLIC
+	wmake $(BUILD_FLAGS) check
+
+check: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) .SYMBOLIC
 	@if exist $(TARGET_DIR)\PHASE4.TXT del $(TARGET_DIR)\PHASE4.TXT
 	@if exist $(TARGET_DIR)\CONTROLS.TXT del $(TARGET_DIR)\CONTROLS.TXT
 	@if exist $(TARGET_DIR)\TIMERTST.TXT del $(TARGET_DIR)\TIMERTST.TXT

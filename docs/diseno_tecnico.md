@@ -710,11 +710,11 @@ ejecutable y ficheros temporales) va a `target\`, fuera de `src\`. El
 
 Objetivos del `makefile`:
 
-- `all` (por defecto): compila los `.c` de `src\` en `target\*.obj` y enlaza
-  `target\MATRIX.COM`.
-- `run`: compila si hace falta y lanza `MATRIX.COM` en DOSBox-X. Al
+- `all` (por defecto): ejecuta `clean`, compila los `.c` de `src\` en
+  `target\*.obj` y enlaza `target\MATRIX.COM`.
+- `run`: ejecuta `all` y lanza `MATRIX.COM` en DOSBox-X. Al
   terminar el programa, DOSBox-X se cierra automáticamente.
-- `test`: compila y ejecuta `PHASE4.COM`, `CONTROLS.COM` y `TIMERTST.COM`
+- `test`: ejecuta `clean`, compila y ejecuta `PHASE4.COM`, `CONTROLS.COM` y `TIMERTST.COM`
   en DOSBox-X; exige `PASS` en los tres informes de `target\`.
   Ejecuta `PHASE4` con `cycles=max`, ya que sus comprobaciones lógicas
   usan vídeo en memoria y no esperan ticks reales. Restaura
@@ -722,6 +722,21 @@ Objetivos del `makefile`:
   condiciones de las pruebas de hardware y temporización. No reduce la
   cobertura exhaustiva ni modifica `dosbox.conf` o el objetivo `run`.
 - `clean`: elimina `target\`.
+- `bench`: ejecuta `clean`, compila y ejecuta `VIDBENCH.COM` en DOSBox-X.
+
+Los objetivos públicos usan invocaciones secuenciales de `wmake`: primero
+la limpieza y después la construcción, propagando `DEBUG` cuando está
+definido. `prepare`, `check` y `benchmark` son objetivos auxiliares.
+
+Solo después de enlazar correctamente `target\MATRIX.COM`, se copia el
+ejecutable a cada directorio de `COPY_DIRS`, una lista de rutas absolutas
+entre comillas definida en el `makefile`: `E:\DosBoxData\C` y
+`E:\RetroComp\FTP server`. Cada destino se comprueba por separado: si no
+existe como directorio, se omite sin crearlo; si existe, se copia
+`MATRIX.COM` sobrescribiendo sin preguntar. Un fallo de compilación o enlace
+impide las copias y un error de copia hace fallar el build.
+`test` y `bench` solo construyen sus ejecutables de prueba, sin distribuir
+`MATRIX.COM`.
 
 Variante de depuración: `wmake DEBUG=1` compila sin optimizar y con
 información de depuración (`-d2`), manteniendo el resto de opciones.

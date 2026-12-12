@@ -48,6 +48,14 @@ Todo lo generado (objetos, mapa de enlazado y ejecutable) se guarda en
 `target\`, que está excluido de git. El directorio `src\` solo contiene
 código fuente.
 
+`wmake`, `wmake DEBUG=1`, `wmake run`, `wmake test` y `wmake bench`
+ejecutan primero `clean` y reconstruyen sus ejecutables desde cero.
+Después de enlazar correctamente `MATRIX.COM`, se copia a los directorios
+de `COPY_DIRS` en el `makefile` para facilitar su distribución (FTP, emuladores). Se sobrescribe el ejecutable existente; los
+directorios que no existen se omiten, sin crearlos. Un error de compilación
+o enlace impide la copia; un error de copia hace fallar el comando.
+Las pruebas y el benchmark no generan ni copian `MATRIX.COM`.
+
 `wmake test` ejecuta las pruebas exhaustivas de gotas (`PHASE4`) con
 `cycles=max` y restaura `cycles=fixed 240` antes de las pruebas de controles
 y temporizador. El perfil de `wmake run` no cambia.
