@@ -22,5 +22,7 @@
 #define TICK_HZ_MAX 18
 #define TICK_HZ_STEP 1
 #define CGA_NO_SNOW 0
+#define VIDEO_COLUMNS 80
+#define VIDEO_ROWS 25
 
 #endif

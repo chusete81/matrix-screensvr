@@ -615,6 +615,11 @@ de CGA en modo texto (segmento `B800h`), sin usar INT 10h para el dibujado.
   `video_put(x, y, ch, attr)`, `video_clear()`, `video_shutdown()`. El
   programa de prueba de fase 2 escribe dos celdas con los atributos verde
   intenso y verde normal antes de limpiar y restaurar el cursor.
+- `video_put` calcula la celda con una tabla de inicios de fila
+  (`VIDEO_ROWS` entradas, rellenada en `video_init()`) y escribe carácter y
+  atributo empaquetados en una sola palabra de 16 bits sobre un puntero `far`
+  con segmento constante `B800h`. Las dimensiones `VIDEO_COLUMNS` y
+  `VIDEO_ROWS` están en `config.h`. Sigue validando los límites.
 
 ### Preparación para evitar la "nieve" de CGA
 

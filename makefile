@@ -4,6 +4,7 @@ PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
 CONTROLS_OBJECTS = $(TARGET_DIR)\controls.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj
 TIMER_TEST = $(TARGET_DIR)\TIMERTST.COM
+VIDBENCH = $(TARGET_DIR)\VIDBENCH.COM
 
 OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
 
@@ -27,7 +28,7 @@ $(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h src\drops.h src\ke
 $(TARGET_DIR)\config.obj: $(TARGET_DIR) src\config.c src\config.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=config.obj ..\src\config.c
 
-$(TARGET_DIR)\video.obj: $(TARGET_DIR) src\video.c src\video.h
+$(TARGET_DIR)\video.obj: $(TARGET_DIR) src\video.c src\video.h src\config.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=video.obj ..\src\video.c
 
 $(TARGET_DIR)\timer.obj: $(TARGET_DIR) src\timer.c src\timer.h src\config.h
@@ -62,6 +63,17 @@ $(TARGET_DIR)\timertst.obj: $(TARGET_DIR) tests\timertst.c src\timer.c src\timer
 
 $(TIMER_TEST): $(TARGET_DIR)\timertst.obj
 	wlink system com name $(TIMER_TEST) file {$(TARGET_DIR)\timertst.obj} option quiet
+
+$(TARGET_DIR)\vidbench.obj: $(TARGET_DIR) tests\vidbench.c src\video.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=vidbench.obj ..\tests\vidbench.c
+
+$(VIDBENCH): $(TARGET_DIR)\vidbench.obj $(TARGET_DIR)\video.obj
+	wlink system com name $(VIDBENCH) file {$(TARGET_DIR)\vidbench.obj $(TARGET_DIR)\video.obj} option quiet
+
+bench: $(VIDBENCH) .SYMBOLIC
+	@if exist $(TARGET_DIR)\VIDBENCH.TXT del $(TARGET_DIR)\VIDBENCH.TXT
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "VIDBENCH.COM"
+	@type $(TARGET_DIR)\VIDBENCH.TXT
 
 run: $(TARGET) .SYMBOLIC
 	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "MATRIX.COM"

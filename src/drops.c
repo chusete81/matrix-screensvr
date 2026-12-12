@@ -4,8 +4,8 @@
 #include "config.h"
 #include "rng.h"
 
-#define SCREEN_WIDTH 80
-#define SCREEN_HEIGHT 25
+#define SCREEN_WIDTH VIDEO_COLUMNS
+#define SCREEN_HEIGHT VIDEO_ROWS
 #define MAX_DROPS (DENSITY_MAX * (100 + DENSITY_TOLERANCE_PCT) / 100)
 #define MAX_PENDING_WRITES (MAX_DROPS * 4)
 

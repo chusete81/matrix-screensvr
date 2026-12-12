@@ -107,6 +107,24 @@ redibujar la pantalla completa y accede directamente a `B800h`.
 No usar una copia de pantalla completa como sustituto: aumentaría el tráfico
 de memoria frente a la actualización dispersa actual.
 
+**Estado: implementado.** Se descartó la tabla bidimensional columna×fila
+(4000 bytes y reaparece una multiplicación para indexarla) en favor de una
+tabla de 25 inicios de fila (50 bytes), con `VIDEO_COLUMNS`/`VIDEO_ROWS` en
+`config.h`. Carácter y atributo se escriben empaquetados en una palabra de 16
+bits con segmento inmediato `B800h` (un `__based` con constante no lo admite
+Open Watcom 1.9; cargar el puntero `far` desde memoria costaba más). Medido
+con `wmake bench` (`tests\vidbench.c`, 20000 escrituras con
+`cycles=fixed 240`, mismo checksum de VRAM `55F5`):
+
+| Versión | Ticks BIOS | `video_put` |
+|---|---|---|
+| Original (dos escrituras de byte) | 69 | 61 bytes |
+| Tabla de filas + palabra, puntero en memoria | 64 | 53 bytes |
+| Tabla de filas + palabra, segmento inmediato | 57 | 43 bytes |
+
+Mejora de ~17 % en el banco (incluye el coste del bucle de llamada). `wmake
+test` con `PASS`; pendiente de validación en el 8088 real.
+
 ### 5. Reducir la carga de trabajo por tick mediante configuración
 
 **Impacto teórico: alto y predecible. Cambio de comportamiento: alto.**

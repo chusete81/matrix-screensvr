@@ -23,7 +23,9 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   de todos los controles pendientes.
 - Optimización de rendimiento: plan en `docs\plan_optimizacion.md`. Punto 1
   (generador xorshift de 16 bits sin `rand()` ni división) implementado y
-  validado en DOSBox-X; pendiente de prueba en el 8088 real.
+  validado en DOSBox-X; pendiente de prueba en el 8088 real. Punto 4
+  (tabla de filas y escritura de celda de 16 bits en `video_put`) medido con
+  `wmake bench`: 69 → 57 ticks; pendiente de prueba en el 8088 real.
 
 ## Convenciones
 
