@@ -15,7 +15,7 @@ No se introducen PIT reprogramado, interfaces en pantalla ni dependencias.
 
 | Funcionalidad | Decisión |
 |---------------|----------|
-| Densidad | Inicial 50; rango 1-100; sumar/restar 5 y saturar; las gotas existentes terminan normalmente |
+| Densidad | Inicial 70; rango 1-200; sumar/restar 5 y saturar; las gotas existentes terminan normalmente |
 | Frecuencia | Inicial 12 Hz; rango 1-18; sumar/restar 1 y saturar, conservando la fase del temporizador |
 | Color | `c` y `C`; verde, cian, rojo, magenta, amarillo, blanco, azul y vuelta al verde; solo nuevas gotas |
 | Rastro | Atributo de cabeza menos `0x08`; sin gris oscuro/negro en el ciclo |
@@ -52,10 +52,10 @@ El máximo de la tabla usaba el literal 100 y `handle_key()` salía siempre.
    No interpretar los ASCII `8` / `2` como flechas.
 4. No tocar el avance, la eliminación natural ni la cola de dibujado.
 
-**Aceptación:** 50 -> 55 / 45; 5 -> 1 -> 6; 96 -> 100; límites estables
+**Aceptación:** 70 -> 75 / 65; 5 -> 1 -> 6; 196 -> 200; límites estables
 ante repeticiones. Con población por encima del nuevo objetivo no se
 eliminan gotas ni se crean más hasta que haya hueco. Mantener la capacidad
-de 110 con la configuración actual.
+de 220 con la configuración actual.
 
 **Implementación:** la saturación compara el delta con la distancia a los
 límites antes de sumar, evitando desbordamiento de `int` de 16 bits.
@@ -161,7 +161,7 @@ bucle principal ni en `drops_draw()`.
    en `drops_init()`, y exponer `drops_toggle_rain()` en `drops.h`.
 2. Tras avanzar y retirar las gotas existentes, omitir exclusivamente la
    creación si el estado es OFF. No usar densidad cero como sustituto:
-   la densidad válida sigue siendo 1-100 y se debe conservar.
+   la densidad válida sigue siendo 1-200 y se debe conservar.
 3. Despachar ASCII espacio a la alternancia. No reiniciar gotas, cola,
    frecuencia, selector de color ni generador aleatorio.
 4. Mantener activos todos los controles y la salida con teclas no

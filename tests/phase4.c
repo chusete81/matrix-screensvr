@@ -245,23 +245,23 @@ static void test_density_adjustment(void)
 
     drops_init();
     check(density == DENSITY, "density starts at configured value");
-    check(MAX_DROPS == 110, "configured capacity remains one hundred ten");
+    check(MAX_DROPS == 220, "configured capacity remains two hundred twenty");
     drops_adjust_density(DENSITY_STEP);
-    check(density == 55, "density increases by five");
+    check(density == 75, "density increases by five");
     drops_init();
     drops_adjust_density(-DENSITY_STEP);
-    check(density == 45, "density decreases by five");
+    check(density == 65, "density decreases by five");
 
     density = 5;
     drops_adjust_density(-DENSITY_STEP);
     check(density == 1, "density clamps at one");
     drops_adjust_density(DENSITY_STEP);
     check(density == 6, "density increases from one without rounding");
-    density = 96;
+    density = 196;
     drops_adjust_density(DENSITY_STEP);
-    check(density == 100, "density clamps at one hundred");
+    check(density == DENSITY_MAX, "density clamps at maximum");
     drops_adjust_density(DENSITY_STEP);
-    check(density == 100, "density stays at upper limit");
+    check(density == DENSITY_MAX, "density stays at upper limit");
     drops_adjust_density(INT_MIN);
     check(density == DENSITY_MIN, "minimum delta clamps without overflow");
     drops_adjust_density(-DENSITY_STEP);
@@ -452,7 +452,7 @@ static void test_rain_toggle(void)
     drops_adjust_density(DENSITY_STEP);
     drops_cycle_color();
     drops_toggle_rain();
-    check(rain_enabled && density == 55 && head_color == 0x0B,
+    check(rain_enabled && density == 75 && head_color == 0x0B,
           "rain on preserves modified settings");
     check(drop_count == 0, "rain on does not create drops immediately");
     drops_update();
@@ -510,13 +510,13 @@ static void test_trail_mutation(void)
     int remaining;
     int saved_symbol_count;
 
-    check(TRAIL_MUTATION_DROPS_PCT == 10 &&
-          TRAIL_MUTATION_CHANCE_PCT == 5,
+    check(TRAIL_MUTATION_DROPS_PCT == 15 &&
+          TRAIL_MUTATION_CHANCE_PCT == 10,
           "configured mutation percentages");
     for (population = 0; population <= MAX_DROPS; ++population) {
         prepare_mutation_drops(population);
         begin_random_script();
-        count = (population + 5) / 10;
+        count = (population * TRAIL_MUTATION_DROPS_PCT + 50) / 100;
         remaining = population;
         for (index = 0; index < count; ++index) {
             expect_random(0, remaining - 1, remaining - 1);
@@ -552,10 +552,12 @@ static void test_trail_mutation(void)
     prepare_mutation_drops(10);
     begin_random_script();
     expect_random(0, 9, 0);
-    expect_random(1, 100, 6);
+    expect_random(1, 100, 11);
+    expect_random(0, 8, 0);
+    expect_random(1, 100, 100);
     mutate_trails();
     end_random_script();
-    check(pending_write_count == 0, "six percent roll does not mutate");
+    check(pending_write_count == 0, "eleven percent roll does not mutate");
 
     prepare_mutation_drops(1);
     drops[0].row = 26;
@@ -598,6 +600,8 @@ static void test_trail_mutation(void)
     expect_random(0, 9, 0);
     expect_random(1, 100, 1);
     expect_mutation(0, 2, 0, 0);
+    expect_random(0, 8, 0);
+    expect_random(1, 100, 100);
     drops_update();
     end_random_script();
     check(drops[0].row == 10 && drops[0].advance == 50 &&
@@ -616,6 +620,8 @@ static void test_trail_mutation(void)
     expect_random(0, 9, 0);
     expect_random(1, 100, 1);
     expect_mutation(0, 2, 0, 54);
+    expect_random(0, 8, 0);
+    expect_random(1, 100, 100);
     drops_update();
     end_random_script();
     drops_draw();
@@ -630,6 +636,8 @@ static void test_trail_mutation(void)
     prepare_mutation_drops(5);
     drops[0].row = 28;
     begin_random_script();
+    expect_random(0, 3, 0);
+    expect_random(1, 100, 100);
     drops_update();
     end_random_script();
     check(drop_count == 4 && pending_write_count == 0,
@@ -655,7 +663,7 @@ static void test_trail_mutation(void)
     for (index = 0; index < MAX_DROPS; ++index) {
         expect_random(0, symbol_count - 1, 29);
     }
-    count = (MAX_DROPS + 5) / 10;
+    count = (MAX_DROPS * TRAIL_MUTATION_DROPS_PCT + 50) / 100;
     for (index = 0; index < count; ++index) {
         expect_random(0, MAX_DROPS - index - 1, 0);
         expect_random(1, 100, 1);
@@ -669,7 +677,7 @@ static void test_trail_mutation(void)
 
     drops_init();
     begin_random_script();
-    expect_random(1, 55, 5);
+    expect_random(1, 7, 5);
     for (index = 0; index < 5; ++index) {
         expect_random(0, SCREEN_WIDTH - 1, index);
         expect_random(0, SCREEN_HEIGHT - 1, 10);

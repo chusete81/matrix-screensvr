@@ -14,8 +14,8 @@ CP437 caen por la pantalla como gotas de lluvia verde.
 - Modo texto CGA 80x25, fondo negro y siete colores seleccionables
   (verde inicial), con cabeza brillante y rastro normal por gota.
 - Gotas con velocidad y longitud de rastro aleatorias.
-- Mutación aleatoria del rastro: cada tick se selecciona el 10 % de las
-  gotas (entero más cercano, sin repetir) y cada una tiene un 5 % de
+- Mutación aleatoria del rastro: cada tick se selecciona el 15 % de las
+  gotas (entero más cercano, sin repetir) y cada una tiene un 10 % de
   probabilidad de cambiar un carácter de su rastro visible, sin recolorearlo.
 - Densidad (número de gotas simultáneas) y frecuencia de animación
   configurables.
@@ -58,8 +58,8 @@ MATRIX -v
 `MATRIX -v` imprime en la salida de error la versión y la fecha y hora de
 compilación, y termina sin iniciar la animación.
 
-Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 100
-(inicial: 50). Los límites saturan y las gotas existentes terminan su
+Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 200
+(inicial: 70). Los límites saturan y las gotas existentes terminan su
 recorrido normalmente. Se acepta la repetición automática del teclado.
 Usa `+` / `-` para subir/bajar la frecuencia en pasos de 1 Hz, entre 1 y
 18 Hz (inicial: 12 Hz), sin reiniciar el temporizador. Se reconocen también
@@ -76,7 +76,7 @@ Todos los controles de esta tabla están implementados.
 
 | Tecla | Comportamiento |
 |-------|-------------------------|
-| Arriba / abajo | Subir / bajar densidad de 5 en 5, saturando entre 1 y 100, sin eliminar gotas existentes |
+| Arriba / abajo | Subir / bajar densidad de 5 en 5, saturando entre 1 y 200, sin eliminar gotas existentes |
 | `+` / `-` | Subir / bajar frecuencia de 1 en 1 Hz, saturando entre 1 y 18 Hz |
 | `c` / `C` | Cambiar el color de nuevas gotas: verde, cian, rojo, magenta, amarillo, blanco, azul y vuelta al verde |
 | Espacio | Alternar lluvia ON/OFF (ON inicial); OFF impide crear gotas, pero las existentes siguen cayendo |
@@ -123,8 +123,8 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 
 | Parámetro | Valor inicial | Descripción |
 |-----------|---------------|-------------|
-| `DENSITY` | 50 | Número objetivo de gotas simultáneas (1-100) |
-| `DENSITY_MIN` / `DENSITY_MAX` | 1 / 100 | Límites de densidad |
+| `DENSITY` | 70 | Número objetivo de gotas simultáneas (1-200) |
+| `DENSITY_MIN` / `DENSITY_MAX` | 1 / 200 | Límites de densidad |
 | `DENSITY_STEP` | 5 | Paso de ajuste con arriba/abajo |
 | `TICK_HZ` | 12 | Frecuencia de animación en Hz (1-18) |
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | 1 / 18 | Límites de frecuencia en Hz |
@@ -134,9 +134,9 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `COLOR_BRIGHT_OFFSET` | `0x08` | Diferencia constante entre atributo de cabeza y rastro |
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido sobre la densidad (%) |
 | `SPEED_MIN_PCT` | 50 | Velocidad mínima de una gota (% de la máxima) |
-| `TRAIL_MIN` / `TRAIL_MAX` | 3 / 25 | Longitud del rastro (filas, sin la cabeza) |
-| `TRAIL_MUTATION_DROPS_PCT` | 10 | Gotas seleccionadas por tick (%, 0-100) |
-| `TRAIL_MUTATION_CHANCE_PCT` | 5 | Probabilidad de mutación por gota seleccionada (%, 0-100); también con lluvia OFF |
+| `TRAIL_MIN` / `TRAIL_MAX` | 3 / 20 | Longitud del rastro (filas, sin la cabeza) |
+| `TRAIL_MUTATION_DROPS_PCT` | 15 | Gotas seleccionadas por tick (%, 0-100) |
+| `TRAIL_MUTATION_CHANCE_PCT` | 10 | Probabilidad de mutación por gota seleccionada (%, 0-100); también con lluvia OFF |
 | `CGA_NO_SNOW` | 0 | 1 = esperar al retrazado para evitar "nieve" en CGA real |
 
 ### Cambiar los símbolos

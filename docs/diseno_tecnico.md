@@ -132,13 +132,13 @@ también entre ticks.
 
 | Tecla | Acción | Estado inicial | Límites / secuencia |
 |-------|--------|----------------|--------------------|
-| Flecha arriba | `density = clamp(density + 5, 1, 100)` | 50 | 1-100 |
-| Flecha abajo | `density = clamp(density - 5, 1, 100)` | 50 | 1-100 |
+| Flecha arriba | `density = clamp(density + 5, 1, 200)` | 70 | 1-200 |
+| Flecha abajo | `density = clamp(density - 5, 1, 200)` | 70 | 1-200 |
 | `+` | `tick_hz = clamp(tick_hz + 1, 1, 18)` | 12 Hz | 1-18 Hz |
 | `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 12 Hz | 1-18 Hz |
 | `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
 | Espacio | Alternar `rain_enabled` | ON | ON / OFF |
-| `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia | 50, 12 Hz, verde intenso, ON | Valores de `config.h` |
+| `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia | 70, 12 Hz, verde intenso, ON | Valores de `config.h` |
 | `q` / `Q` | Pone la lluvia en OFF, fija la frecuencia a `TICK_HZ_MAX` y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
 | Cualquier otra | Salida por el camino de limpieza normal | — | Incluye Esc, Ctrl+C y Ctrl+Break |
 
@@ -166,11 +166,11 @@ pero no reactiva la lluvia ni cancela la salida.
 antes de sumar para evitar desbordamiento incluso con deltas extremos.
 `drops_init()` restablece la densidad al valor `DENSITY`.
 
-- Se conservan el valor inicial 50, el rango inclusivo 1-100 y la tolerancia
-  superior `DENSITY_TOLERANCE_PCT` del 10 %. El límite 100 corresponde al
-  objetivo, no al número máximo de gotas (110 con la tolerancia actual).
+- Se conservan el valor inicial 70, el rango inclusivo 1-200 y la tolerancia
+  superior `DENSITY_TOLERANCE_PCT` del 10 %. El límite 200 corresponde al
+  objetivo, no al número máximo de gotas (220 con la tolerancia actual).
 - El salto es una suma o resta de 5 seguida de saturación, no un redondeo a
-  múltiplos de 5: `5 -> 1 -> 6` al bajar y después subir; `96 -> 100`.
+  múltiplos de 5: `5 -> 1 -> 6` al bajar y después subir; `196 -> 200`.
 - La nueva densidad afecta al cálculo de reposición en la siguiente
   actualización. No elimina, acelera ni modifica gotas existentes. Si la
   población supera el nuevo máximo, no se crean gotas hasta que vuelva a
@@ -319,8 +319,8 @@ se comprueba si otra gota había sobrescrito esa celda.
 
 | Constante | Valor inicial | Rango |
 |-----------|---------------|-------|
-| `TRAIL_MUTATION_DROPS_PCT` | 10 | 0-100 |
-| `TRAIL_MUTATION_CHANCE_PCT` | 5 | 0-100 |
+| `TRAIL_MUTATION_DROPS_PCT` | 15 | 0-100 |
+| `TRAIL_MUTATION_CHANCE_PCT` | 10 | 0-100 |
 
 Con cualquiera de los porcentajes a cero no se mutan símbolos. La selección
 usa una tabla temporal de índices y extracción sin reemplazo, sin reordenar
@@ -336,7 +336,7 @@ definido por constantes:
 | Constante | Valor inicial | Significado |
 |-----------|---------------|-------------|
 | `TRAIL_MIN` | 3 | Longitud mínima del rastro, en filas (sin contar la cabeza) |
-| `TRAIL_MAX` | 25 | Longitud máxima del rastro, en filas (sin contar la cabeza) |
+| `TRAIL_MAX` | 20 | Longitud máxima del rastro, en filas (sin contar la cabeza) |
 
 Para variar la longitud basta con modificar estas constantes, respetando
 `1 <= TRAIL_MIN <= TRAIL_MAX`.
@@ -370,7 +370,7 @@ en el mismo tick.
 ### Densidad y creación de gotas
 
 La densidad se controla mediante la variable `int density`, con valores
-entre 1 y 100. **Valor inicial: 50.** Indica el **número objetivo de gotas
+entre 1 y 200. **Valor inicial: 70.** Indica el **número objetivo de gotas
 visibles a la vez**. Todas las gotas activas se animan de forma entrelazada:
 en cada tick se actualizan todas.
 
@@ -415,7 +415,7 @@ El resultado es una subida progresiva desde 0 al arrancar y una población
 que oscila por debajo de `max_drops`, normalmente cerca de la densidad.
 
 La tabla de gotas es estática, dimensionada para el peor caso:
-`MAX_DROPS = DENSITY_MAX * (100 + DENSITY_TOLERANCE_PCT) / 100` = 110 gotas.
+`MAX_DROPS = DENSITY_MAX * (100 + DENSITY_TOLERANCE_PCT) / 100` = 220 gotas.
 
 La iteración 2 permite ajustar la densidad con flechas sin eliminar gotas
 y condiciona la creación a lluvia ON, según «Controles interactivos».
@@ -526,12 +526,12 @@ las variables de estado, con un comentario que explique su uso.
 
 | Nombre | Tipo | Rango | Inicial | Modificable en ejecución (iteración 2) |
 |--------|------|-------|---------|-----------------------------------|
-| `density` | variable `int` | 1-100 | 50 | Sí |
+| `density` | variable `int` | 1-200 | 70 | Sí |
 | `timer_frequency` (`tick_hz`) | variable privada `int` | 1-18 | 8 | Sí |
 | `head_color` | selección para nuevas gotas y copia por gota | `0x09`-`0x0F`, ciclo desde verde | `0x0A` | Sí, solo selección |
 | `trail_color` | valor derivado, no configurable independiente | `head_color - 0x08` | `0x02` | Indirectamente |
 | `rain_enabled` | estado booleano `int` | 0 / 1 | 1 (ON) | Sí |
-| `DENSITY_MIN` / `DENSITY_MAX` | constantes implementadas | 1 / 100 | 1 / 100 | No |
+| `DENSITY_MIN` / `DENSITY_MAX` | constantes implementadas | 1 / 200 | 1 / 200 | No |
 | `DENSITY_STEP` | constante implementada | 5 | 5 | No |
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | constantes implementadas | 1 / 18 | 1 / 18 | No |
 | `TICK_HZ_STEP` | constante implementada | 1 | 1 | No |
@@ -541,9 +541,9 @@ las variables de estado, con un comentario que explique su uso.
 | `SPAWN_MAX_PCT` | constante | ≥ 1 | 10 | No |
 | `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
 | `TRAIL_MIN` | constante | ≥ 1 | 3 | No |
-| `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 25 | No |
-| `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 10 | No |
-| `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 5 | No |
+| `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 20 | No |
+| `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 15 | No |
+| `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 10 | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |
 
 `DENSITY`, `TICK_HZ` y `HEAD_COLOR` definen los valores iniciales, no los
@@ -562,7 +562,7 @@ portabilidad.
   sustituirse por un generador más ligero si el rendimiento lo requiere.
 - Sin contraindicaciones relevantes: `rand()` de Watcom usa aritmética de
   32 bits y el módulo implica una división, ambas lentas en un 8088, pero
-  con un máximo de 110 gotas y 18 Hz el coste es asumible. El ligero sesgo
+  con un máximo de 220 gotas y 18 Hz el coste es asumible. El ligero sesgo
   del módulo es irrelevante para este uso.
 
 ## Acceso a vídeo
@@ -695,7 +695,7 @@ CGA real; estos y los casos extremos quedan pendientes.
 **Validación de iteración 2, fase 1:** builds limpios optimizado y
 `DEBUG=1`; `wmake test` dio `PASS` en `PHASE4.TXT` y `CONTROLS.TXT` en ambas
 variantes. Se comprobaron saltos, saturación, deltas extremos, reinicio de
-densidad, capacidad de 110, conservación y descenso natural de población,
+densidad, capacidad de 220, conservación y descenso natural de población,
 reanudación de creación y despacho de teclas sin modificar el bucle.
 Las pruebas llaman al manejador real con códigos BIOS; no sustituyen una
 prueba interactiva de flechas ni de Ctrl+C/Ctrl+Break físicos en el emulador.
@@ -721,7 +721,7 @@ verifica en ambos modos, incluidos `c`/`C`, espacio, otros controles a
 1 Hz y códigos de salida. No se modificó el bucle ni la limpieza.
 El `.COM` ocupa 4186 bytes optimizado (antes 4084) y 5132 en depuración.
 El mapa optimizado sitúa `DGROUP` en `0x29A2` bytes, dentro del segmento
-de 64 KiB; se mantiene la tabla estática de 110 gotas.
+de 64 KiB; se mantiene la tabla estática de 220 gotas.
 La validación interactiva completa, Ctrl+C/Ctrl+Break por separado y
 hardware CGA real continúan pendientes.
 
@@ -731,8 +731,8 @@ fase del temporizador, y que un restablecimiento no cancele una salida ya
 iniciada por `q`. La prueba interactiva continúa pendiente.
 
 **Validación de mutaciones del rastro:** `PHASE4` añade pruebas con
-aleatoriedad controlada: redondeo para poblaciones de 0 a 110, selección
-sin reemplazo, umbral inclusivo del 5 %, sustitución distinta del símbolo
+aleatoriedad controlada: redondeo para poblaciones de 0 a 220, selección
+sin reemplazo, umbral inclusivo del 10 %, sustitución distinta del símbolo
 anterior, límites visibles con cabeza fuera de pantalla, conservación de
 cabeza/color y cola de vídeo. También cubre gotas sin rastro, conjunto de
 un símbolo, mutación sin avance, lluvia OFF, salida diferida, exclusión de
@@ -769,7 +769,7 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
 
 - Cada control cumple su fila de la tabla y no provoca la salida, incluso
   en los límites o con lluvia OFF.
-- Densidad: saltos saturados de 5, incluidos `5 -> 1 -> 6` y `96 -> 100`;
+- Densidad: saltos saturados de 5, incluidos `5 -> 1 -> 6` y `196 -> 200`;
   nunca se borran gotas anticipadamente para reducir población.
 - Frecuencia: saltos saturados de 1 entre 1 y 18 Hz, sin reinicio del
   acumulador ni del estado de las gotas.

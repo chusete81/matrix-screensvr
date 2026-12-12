@@ -103,7 +103,7 @@ y conservar el orden de apagado `timer_stop()`, `keyboard_exit()` y
   3–25 y colores `0x0A`/`0x02`.
 - Implementar el array `symbols` con los ASCII imprimibles 33–126 y
   `symbol_count` igual a 94.
-- Implementar las gotas en una tabla estática con capacidad para 110:
+- Implementar las gotas en una tabla estática con capacidad para 220:
   posición inicial aleatoria en toda la pantalla, longitud y velocidad
   aleatorias, y acumulador inicial aleatorio entre 0 y 99.
 - En cada actualización, avanzar las gotas según su velocidad, conservar
@@ -118,7 +118,7 @@ velocidades, crecimiento y desaparición del rastro, capacidad de la tabla y
 regla de reposición de gotas.
 
 **Cierre de fase 4:** completada. `rng.c` siembra `rand()` con los ticks del
-BIOS y ofrece rangos inclusivos; `drops.c` mantiene hasta 110 gotas con
+BIOS y ofrece rangos inclusivos; `drops.c` mantiene hasta 220 gotas con
 velocidad/acumulador, símbolos de rastro, reposición de población y una cola
 de escrituras diferidas para conservar el orden de solapamiento entre el
 dibujo y la actualización. `wmake test` ejecuta en DOSBox-X comprobaciones de

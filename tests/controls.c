@@ -22,20 +22,20 @@ static void test_density_keys(void)
     int index;
 
     drops_init();
-    check(handle_key(0x4800) == 0 && density == 55,
+    check(handle_key(0x4800) == 0 && density == 75,
           "up changes density without quitting");
-    check(handle_key(0x5000) == 0 && density == 50,
+    check(handle_key(0x5000) == 0 && density == 70,
           "down changes density without quitting");
-    for (index = 0; index < 30; ++index) {
+    for (index = 0; index < 40; ++index) {
         check(handle_key(0x5000) == 0, "repeated down never quits");
     }
     check(density == 1, "repeated down clamps at one");
     check(handle_key(0x4800) == 0 && density == 6,
           "up from lower limit adds five");
-    for (index = 0; index < 30; ++index) {
+    for (index = 0; index < 40; ++index) {
         check(handle_key(0x4800) == 0, "repeated up never quits");
     }
-    check(density == 100, "repeated up clamps at one hundred");
+    check(density == DENSITY_MAX, "repeated up clamps at maximum");
 }
 
 static void test_exit_keys(void)
@@ -81,9 +81,9 @@ static void test_color_and_rain_keys(void)
     check(head_color == HEAD_COLOR, "color keys cycle back to green");
     check(handle_key(0x3920) == 0 && !rain_enabled,
           "space disables rain without quitting");
-    check(handle_key(0x4800) == 0 && density == 55,
+    check(handle_key(0x4800) == 0 && density == 75,
           "up remains active while rain is off");
-    check(handle_key(0x5000) == 0 && density == 50,
+    check(handle_key(0x5000) == 0 && density == 70,
           "down remains active while rain is off");
     check(handle_key(0x0D2B) == 0 && timer_frequency == 2,
           "plus remains active while rain is off");
@@ -94,7 +94,7 @@ static void test_color_and_rain_keys(void)
     check(accumulator == 100 && previous_ticks == saved_ticks &&
           timer_running, "new controls preserve timer at one Hz");
     check(handle_key(0x3920) == 0 && rain_enabled &&
-          density == 50 && timer_frequency == 1 && head_color == 0x0B,
+          density == 70 && timer_frequency == 1 && head_color == 0x0B,
           "second space restores rain and preserves settings");
     check(drop_count == 0 && pending_write_count == 0,
           "new controls do not force births");

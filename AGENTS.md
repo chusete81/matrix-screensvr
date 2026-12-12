@@ -13,7 +13,7 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   físico todavía no se han validado.
 - Iteración 2: controles de densidad, frecuencia, color y lluvia ON/OFF
   implementados; arriba/abajo ajustan la densidad con
-  saturación (1-100, paso 5) y `+` / `-` la frecuencia (1-18 Hz, paso 1),
+  saturación (1-200, paso 5) y `+` / `-` la frecuencia (1-18 Hz, paso 1),
   sin reiniciar el temporizador. `c`/`C` ciclan el color de nuevas gotas
   (cada gota conserva el suyo y deriva el rastro restando `0x08`).
   Espacio alterna creación ON/OFF sin detener gotas; `r`/`R` restablece
