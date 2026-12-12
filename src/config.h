@@ -24,5 +24,7 @@
 #define CGA_NO_SNOW 0
 #define VIDEO_COLUMNS 80
 #define VIDEO_ROWS 25
+/* Filas (desde la superior) donde pueden nacer las gotas */
+#define SPAWN_ROWS 20
 
 #endif

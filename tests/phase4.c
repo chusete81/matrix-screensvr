@@ -471,7 +471,7 @@ static void test_drop_colors(void)
     begin_random_script();
     for (index = 0; index < 7; ++index) {
         expect_random(0, SCREEN_WIDTH - 1, index);
-        expect_random(0, SCREEN_HEIGHT - 1, 10);
+        expect_random(0, SPAWN_ROWS - 1, 10);
         expect_random(TRAIL_MIN, TRAIL_MAX, TRAIL_MIN);
         expect_random(SPEED_MIN_PCT, 100, 100);
         expect_random(0, 99, 0);
@@ -838,7 +838,7 @@ static void test_trail_mutation(void)
     expect_random(1, 7, 5);
     for (index = 0; index < 5; ++index) {
         expect_random(0, SCREEN_WIDTH - 1, index);
-        expect_random(0, SCREEN_HEIGHT - 1, 10);
+        expect_random(0, SPAWN_ROWS - 1, 10);
         expect_random(TRAIL_MIN, TRAIL_MAX, TRAIL_MIN);
         expect_random(SPEED_MIN_PCT, 100, 100);
         expect_random(0, 99, 0);

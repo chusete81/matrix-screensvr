@@ -107,7 +107,7 @@ static void create_drop(void)
 
     drop = &drops[drop_count];
     drop->column = random_range(0, SCREEN_WIDTH - 1);
-    drop->row = random_range(0, SCREEN_HEIGHT - 1);
+    drop->row =     random_range(0, SPAWN_ROWS - 1);
     drop->trail_length = random_range(TRAIL_MIN, TRAIL_MAX);
     drop->trail_count = 0;
     drop->trail_start = 0;

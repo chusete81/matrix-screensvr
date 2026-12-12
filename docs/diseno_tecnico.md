@@ -276,9 +276,10 @@ columna:
 La cabeza y el rastro se cuentan por separado: una gota con rastro de
 longitud `L` ocupa `L + 1` filas visibles (cabeza + `L` celdas de rastro).
 
-**Creación:** la columna (x, 0-79) y la fila inicial de la cabeza (y, 0-24)
-se eligen al azar en el momento de crear la gota, sin restricciones: una gota
-puede nacer en cualquier fila, incluidas las más bajas, y también sobre el
+**Creación:** la columna (x, 0-79) y la fila inicial de la cabeza (y, 0-19)
+se eligen al azar en el momento de crear la gota. La fila inicial se limita
+a las primeras `SPAWN_ROWS` (20) filas, porque la parte superior de la
+pantalla está menos poblada que la inferior. La gota puede nacer sobre el
 rastro de otra gota (lo sobrescribe). La gota nace **solo con la cabeza**;
 su rastro se va formando a medida que avanza.
 
