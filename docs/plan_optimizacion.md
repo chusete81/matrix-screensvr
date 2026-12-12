@@ -75,23 +75,16 @@ borrado de su extremo y las mutaciones en los bordes de pantalla.
 
 ### 3. Reducir el trabajo de selección de gotas a mutar
 
-**Impacto teórico: alto. Riesgo de cambio estadístico: medio/alto.**
+**Impacto teórico: alto. Riesgo de cambio estadístico: bajo.**
 
-`mutate_trails()` inicializa una tabla de índices para todas las gotas cada
-tick y después selecciona sin reemplazo el 15 % de ellas (33 selecciones con
-220 gotas). La inicialización cuesta O(N), además de las pruebas aleatorias.
-
-- Evaluar una selección sin reemplazo que inicialice o manipule solo el
-  número de índices seleccionados, en vez de copiar todos los índices.
-- Mantener el número de seleccionadas
-  `(alive * TRAIL_MUTATION_DROPS_PCT + 50) / 100` y su distribución uniforme,
-  sin reemplazo.
-- Si una implementación más barata cambia esa distribución, tratarlo como
-  cambio de comportamiento explícito, no como una optimización transparente.
-
-Esta medida puede implementarse después del nuevo generador aleatorio, que
-reduce el coste de sus llamadas. Medir ambas por separado para distinguir su
-impacto.
+**Estado: implementado.** Fisher–Yates parcial simulado con un mapa disperso
+de los intercambios realizados: solo se almacenan valores para los índices
+consultados y un bitmap de presencia de 28 bytes se inicializa por tick, en
+lugar de copiar 220 índices. Para la misma secuencia aleatoria, conserva el
+mismo orden de selección que la versión anterior y sigue siendo uniforme sin
+reemplazo. `PHASE4` comprueba todos los pares ordenados para una población de
+10 gotas, además de los casos de población 0-220. Builds y `wmake test` con
+`PASS`; pendiente de validación en el 8088 real.
 
 ### 4. Optimizar el acceso de vídeo, sin activar esperas de retrazado
 
@@ -157,9 +150,8 @@ el trabajo de actualización que determina el tiempo de cada frame.
 2. **Implementar y medir por separado** la optimización del generador
    aleatorio y el buffer circular. Mantener la misma configuración y
    comparar cada cambio con la referencia.
-3. **Optimizar la selección de mutaciones** solo si el perfil muestra que
-   sigue siendo un coste relevante, verificando que se conserva la selección
-   sin reemplazo y su distribución.
+3. **Medir la selección dispersa de mutaciones** frente a la referencia,
+   separada del generador aleatorio, y confirmar el coste en hardware real.
 4. **Optimizar vídeo** después de confirmar que las escrituras son un coste
    significativo. No sacrificar la actualización dispersa ni habilitar la
    espera `CGA_NO_SNOW` por defecto.

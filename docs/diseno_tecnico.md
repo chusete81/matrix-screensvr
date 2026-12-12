@@ -332,10 +332,14 @@ se comprueba si otra gota había sobrescrito esa celda.
 | `TRAIL_MUTATION_CHANCE_PCT` | 10 | 0-100 |
 
 Con cualquiera de los porcentajes a cero no se mutan símbolos. La selección
-usa una tabla temporal de índices y extracción sin reemplazo, sin reordenar
-las gotas. La cola conserva su capacidad de `MAX_DROPS * 4`: como máximo
-tres escrituras de movimiento y una mutación por gota; los nacimientos
-solo ocupan huecos disponibles.
+usa Fisher–Yates parcial simulado con un mapa disperso de los intercambios:
+un bitmap de presencia se inicializa y solo se escriben los valores de los
+índices consultados, sin copiar toda la población. No se reordenan las gotas
+y se conserva el orden de selección de la implementación anterior para la
+misma secuencia aleatoria; la muestra sigue siendo uniforme y sin reemplazo.
+La cola conserva su capacidad de `MAX_DROPS * 4`: como máximo tres escrituras
+de movimiento y una mutación por gota; los nacimientos solo ocupan huecos
+disponibles.
 
 ### Longitud del rastro
 
@@ -777,6 +781,12 @@ crecimiento en cada avance para todas las longitudes entre `TRAIL_MIN` y
 `TRAIL_MAX`, incluyendo el llenado y varios envolvimientos del índice. Las
 pruebas de mutación usan un inicio desplazado para comprobar que la selección
 de celdas visibles y la escritura de vídeo no dependen del orden físico.
+
+**Validación de la selección dispersa:** `PHASE4` ejecuta la selección para
+las 90 combinaciones posibles de extracciones al elegir dos gotas de una
+población de 10; cada muestra ordenada aparece exactamente una vez. También
+comprueba los límites de población de 0 a 220, la cantidad seleccionada y el
+comportamiento de mutación.
 
 **Validación de la optimización 1 (generador aleatorio):** builds limpios
 optimizado y `DEBUG=1`; `PHASE4`, `CONTROLS` y `TIMERTST` dieron `PASS` en

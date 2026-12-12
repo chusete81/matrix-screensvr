@@ -611,6 +611,51 @@ static void expect_mutation(int first, int last, int index, int old_index)
     expect_random(0, symbol_count - 1, 28);
 }
 
+static void test_mutation_selection_distribution(void)
+{
+    static unsigned int order_counts[10][10];
+    int first;
+    int second;
+    int selected_first;
+    int selected_second;
+
+    for (first = 0; first < 10; ++first) {
+        for (second = 0; second < 9; ++second) {
+            prepare_mutation_drops(10);
+            begin_random_script();
+            expect_random(0, 9, first);
+            expect_random(1, 100, 1);
+            expect_mutation(0, 2, 0, 0);
+            expect_random(0, 8, second);
+            expect_random(1, 100, 1);
+            expect_mutation(0, 2, 0, 0);
+            mutate_trails();
+            end_random_script();
+
+            check(pending_write_count == 2,
+                  "sample selects two distinct drops");
+            if (pending_write_count == 2) {
+                selected_first = pending_writes[0].column;
+                selected_second = pending_writes[1].column;
+                check(selected_first < 10 && selected_second < 10 &&
+                      selected_first != selected_second,
+                      "sample order contains distinct valid drops");
+                if (selected_first < 10 && selected_second < 10) {
+                    ++order_counts[selected_first][selected_second];
+                }
+            }
+        }
+    }
+
+    for (first = 0; first < 10; ++first) {
+        for (second = 0; second < 10; ++second) {
+            check(order_counts[first][second] ==
+                  (first == second ? 0 : 1),
+                  "every ordered two-drop sample is equally represented");
+        }
+    }
+}
+
 static void test_trail_mutation(void)
 {
     int population;
@@ -825,6 +870,7 @@ void main(void)
     test_circular_trail_order();
     test_drop_colors();
     test_rain_toggle();
+    test_mutation_selection_distribution();
     test_trail_mutation();
 
     if (failures == 0) {

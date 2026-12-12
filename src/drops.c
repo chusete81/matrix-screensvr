@@ -195,26 +195,49 @@ static void mutate_trail(struct drop *drop)
 
 static void mutate_trails(void)
 {
-    unsigned int candidates[MAX_DROPS];
+    unsigned int candidate_values[MAX_DROPS];
+    unsigned char candidate_present[(MAX_DROPS + 7) / 8];
     unsigned int index;
     unsigned int remaining;
     unsigned int selected;
+    unsigned int last_value;
+    unsigned int slot;
+    unsigned int byte_index;
+    unsigned int last_byte_index;
+    unsigned char mask;
+    unsigned char last_mask;
     unsigned int count;
 
     count = (drop_count * TRAIL_MUTATION_DROPS_PCT + 50) / 100;
     if (count == 0) {
         return;
     }
-    for (index = 0; index < drop_count; ++index) {
-        candidates[index] = index;
+    for (slot = 0; slot < sizeof(candidate_present); ++slot) {
+        candidate_present[slot] = 0;
     }
 
     remaining = drop_count;
     while (count > 0) {
         index = (unsigned int)random_range(0, (int)remaining - 1);
-        selected = candidates[index];
+        byte_index = index >> 3;
+        mask = (unsigned char)(1U << (index & 7));
+        selected = index;
+        if (candidate_present[byte_index] & mask) {
+            selected = candidate_values[index];
+        }
+
+        last_byte_index = (remaining - 1) >> 3;
+        last_mask = (unsigned char)(1U << ((remaining - 1) & 7));
+        last_value = remaining - 1;
+        if (candidate_present[last_byte_index] & last_mask) {
+            last_value = candidate_values[remaining - 1];
+        }
+
         --remaining;
-        candidates[index] = candidates[remaining];
+        if (index != remaining) {
+            candidate_values[index] = last_value;
+            candidate_present[byte_index] |= mask;
+        }
         --count;
         if (random_range(1, 100) <= TRAIL_MUTATION_CHANCE_PCT) {
             mutate_trail(&drops[selected]);
