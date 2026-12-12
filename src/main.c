@@ -52,6 +52,7 @@ static int handle_key(unsigned int key)
 int main(int argc, char *argv[])
 {
     int quit;
+    int tick_pending;
 
     if (argc > 1 && strcmp(argv[1], "-v") == 0) {
         fprintf(stderr,
@@ -69,7 +70,11 @@ int main(int argc, char *argv[])
 
     quit = 0;
     while (!quit) {
-        if (timer_tick_pending()) {
+        tick_pending = timer_tick_pending();
+        while (timer_color_cycle_pending()) {
+            drops_cycle_color();
+        }
+        if (tick_pending) {
             drops_draw();
             drops_update();
         }

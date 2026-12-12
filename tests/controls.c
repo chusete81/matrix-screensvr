@@ -174,6 +174,40 @@ static void test_reset_settings_key(void)
     timer_stop();
 }
 
+static void test_automatic_color(void)
+{
+    int index;
+
+    drops_init();
+    timer_start(TICK_HZ);
+    drop_count = 1;
+    drops[0].head_color = HEAD_COLOR;
+    queue_write(1, 2, 'A', TRAIL_COLOR);
+    color_cycle_ticks = COLOR_CYCLE_TICKS - 1;
+    handle_key(0x2E63);
+    check(color_cycle_ticks == COLOR_CYCLE_TICKS - 1,
+          "manual color does not postpone automatic deadline");
+    handle_key(0x1372);
+    check(color_cycle_ticks == COLOR_CYCLE_TICKS - 1,
+          "reset does not postpone automatic deadline");
+    drops_toggle_rain();
+    for (index = 0; index < 7; ++index) {
+        color_cycle_ticks = COLOR_CYCLE_TICKS;
+        while (timer_color_cycle_pending()) {
+            drops_cycle_color();
+        }
+        check(head_color == (index < 5 ? HEAD_COLOR + index + 1 :
+                             index == 5 ? 0x09 : HEAD_COLOR),
+              "automatic color follows complete manual color sequence");
+    }
+    check(!rain_enabled && drop_count == 1 &&
+          drops[0].head_color == HEAD_COLOR &&
+          pending_write_count == 1 &&
+          pending_writes[0].attribute == TRAIL_COLOR,
+          "automatic color works with rain off and preserves existing drops");
+    timer_stop();
+}
+
 static void test_frequency_keys(void)
 {
     int index;
@@ -218,6 +252,7 @@ void main(void)
     test_frequency_keys();
     test_color_and_rain_keys();
     test_reset_settings_key();
+    test_automatic_color();
     test_exit_keys();
     test_quit_keys();
     if (failures == 0) {

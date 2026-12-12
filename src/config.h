@@ -25,6 +25,8 @@
 #define TRAIL_MUTATION_CHANCE_PCT 10
 /* Atributo CGA inicial de la cabeza de las gotas nuevas. */
 #define HEAD_COLOR 0x0A
+/* Intervalo en segundos entre cambios automaticos del color de nuevas gotas. */
+#define COLOR_CYCLE_SECONDS 60
 /* Diferencia de atributo entre una cabeza brillante y su rastro normal. */
 #define COLOR_BRIGHT_OFFSET 0x08
 /* Atributo inicial derivado para el rastro. */

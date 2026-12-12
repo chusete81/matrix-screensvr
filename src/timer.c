@@ -4,8 +4,11 @@
 #include <i86.h>
 
 #define ANIMATION_THRESHOLD 182
+#define BIOS_TICKS_PER_DAY 0x1800B0UL
+#define COLOR_CYCLE_TICKS (COLOR_CYCLE_SECONDS * 182UL / 10)
 
 static unsigned long previous_ticks;
+static unsigned long color_cycle_ticks;
 static unsigned int accumulator;
 static int timer_frequency;
 static int timer_running;
@@ -30,6 +33,7 @@ void timer_start(int frequency)
     timer_set_hz(frequency);
     previous_ticks = read_bios_ticks();
     accumulator = 0;
+    color_cycle_ticks = 0;
     timer_running = 1;
 }
 
@@ -58,6 +62,7 @@ void timer_adjust_hz(int delta)
 int timer_tick_pending(void)
 {
     unsigned long current_ticks;
+    unsigned long elapsed_ticks;
 
     if (!timer_running) {
         return 0;
@@ -68,6 +73,12 @@ int timer_tick_pending(void)
         return 0;
     }
 
+    if (current_ticks < previous_ticks) {
+        elapsed_ticks = BIOS_TICKS_PER_DAY - previous_ticks + current_ticks;
+    } else {
+        elapsed_ticks = current_ticks - previous_ticks;
+    }
+    color_cycle_ticks += elapsed_ticks;
     previous_ticks = current_ticks;
 
     accumulator += (unsigned int)(timer_frequency * 10);
@@ -77,6 +88,16 @@ int timer_tick_pending(void)
     }
 
     return 0;
+}
+
+int timer_color_cycle_pending(void)
+{
+    if (!timer_running || color_cycle_ticks < COLOR_CYCLE_TICKS) {
+        return 0;
+    }
+
+    color_cycle_ticks -= COLOR_CYCLE_TICKS;
+    return 1;
 }
 
 void timer_stop(void)

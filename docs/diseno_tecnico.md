@@ -231,6 +231,22 @@ ya encoladas. «Nueva» se refiere a la creación lógica, no al momento del
 primer dibujado: una gota creada antes de pulsar `c` conserva su color
 aunque todavía no se haya mostrado.
 
+#### Cambio automático de color
+
+Cada `COLOR_CYCLE_SECONDS` (60 segundos) desde el inicio del temporizador,
+el bucle principal llama a `drops_cycle_color()`, exactamente igual que
+`c`/`C`, antes de crear las gotas del siguiente frame. Solo cambia el
+selector de nuevas gotas; las existentes y las escrituras pendientes se
+conservan. El ciclo sigue activo con lluvia OFF y durante la salida gradual.
+Ni `c`/`C`, ni `r`/`R`, ni los ajustes de frecuencia reinician el intervalo.
+
+El módulo de temporizador acumula ticks BIOS transcurridos, no frames de
+animación. Usa la aproximación existente de 18,2 Hz: 60 segundos equivalen
+a 1092 ticks BIOS (aproximadamente un minuto). Conserva el resto temporal,
+cuenta los ticks omitidos por frames lentos y compensa el reinicio del
+contador BIOS a medianoche (`0x1800B0` ticks por día). El bucle consume cada
+intervalo pendiente sin recuperar frames de animación atrasados.
+
 ### 4. Espacio: lluvia ON/OFF
 
 **Implementado.** `drops_toggle_rain()` alterna el estado privado;
@@ -459,6 +475,7 @@ void timer_start(int hz);
 void timer_set_hz(int hz);
 void timer_adjust_hz(int delta);
 int  timer_tick_pending(void);
+int  timer_color_cycle_pending(void);
 void timer_stop(void);
 ```
 
@@ -485,6 +502,12 @@ fotogramas irregulares.
 - Si se han perdido varios ticks BIOS (frame lento o desbordamiento del
   contador a medianoche), solo se señala un tick y se descartan los atrasados.
 - El temporizador es independiente de la velocidad de la CPU.
+- `timer_tick_pending()` también contabiliza el tiempo real transcurrido
+  para el ciclo de color. `timer_color_cycle_pending()` consume un intervalo
+  completo por llamada; devuelve cero si no hay ninguno o está detenido.
+  `timer_start()` reinicia ambos acumuladores. El intervalo de color se
+  configura en `src\config.h` con `COLOR_CYCLE_SECONDS` (60 por defecto,
+  entero positivo).
 
 ## Colores
 

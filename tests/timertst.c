@@ -112,6 +112,69 @@ static void test_bios_integration(void)
     use_bios = 0;
 }
 
+static void test_color_cycle(void)
+{
+    int frequency;
+
+    check(COLOR_CYCLE_SECONDS == 60 && COLOR_CYCLE_TICKS == 1092UL,
+          "automatic color interval is sixty BIOS-clock seconds");
+    for (frequency = TICK_HZ_MIN; frequency <= TICK_HZ_MAX; ++frequency) {
+        test_ticks = 100;
+        timer_start(frequency);
+        check(!timer_color_cycle_pending(), "no color change at startup");
+        test_ticks += COLOR_CYCLE_TICKS - 1;
+        timer_tick_pending();
+        check(!timer_color_cycle_pending(),
+              "no color change before sixty seconds at any frequency");
+        ++test_ticks;
+        timer_tick_pending();
+        check(timer_color_cycle_pending() && !timer_color_cycle_pending(),
+              "one color change at sixty seconds at any frequency");
+        timer_tick_pending();
+        check(!timer_color_cycle_pending(),
+              "same BIOS tick cannot repeat a color change");
+    }
+
+    test_ticks = 0;
+    timer_start(TICK_HZ);
+    test_ticks = COLOR_CYCLE_TICKS / 2;
+    timer_tick_pending();
+    timer_adjust_hz(1);
+    timer_set_hz(TICK_HZ_MIN);
+    test_ticks = COLOR_CYCLE_TICKS;
+    timer_tick_pending();
+    check(timer_color_cycle_pending() && !timer_color_cycle_pending(),
+          "frequency changes preserve automatic color deadline");
+    test_ticks += COLOR_CYCLE_TICKS * 3 + 17;
+    timer_tick_pending();
+    check(timer_color_cycle_pending() && timer_color_cycle_pending() &&
+          timer_color_cycle_pending() && !timer_color_cycle_pending() &&
+          color_cycle_ticks == 17,
+          "slow frames preserve elapsed intervals and remainder");
+    test_ticks += COLOR_CYCLE_TICKS - 17;
+    timer_tick_pending();
+    check(timer_color_cycle_pending() && !timer_color_cycle_pending(),
+          "next deadline preserves remainder without drift");
+
+    test_ticks = BIOS_TICKS_PER_DAY - 10;
+    timer_start(TICK_HZ);
+    test_ticks = COLOR_CYCLE_TICKS - 11;
+    timer_tick_pending();
+    check(!timer_color_cycle_pending(), "midnight preserves elapsed time");
+    ++test_ticks;
+    timer_tick_pending();
+    check(timer_color_cycle_pending() && !timer_color_cycle_pending(),
+          "color cycle crosses BIOS midnight rollover");
+    test_ticks += COLOR_CYCLE_TICKS;
+    timer_tick_pending();
+    timer_stop();
+    check(!timer_color_cycle_pending(), "stopped timer emits no color cycle");
+    timer_start(TICK_HZ);
+    check(!timer_color_cycle_pending() && color_cycle_ticks == 0,
+          "restart clears pending color cycles");
+    timer_stop();
+}
+
 void main(void)
 {
     results = fopen("TIMERTST.TXT", "w");
@@ -120,6 +183,7 @@ void main(void)
     }
     test_frequency_adjustment();
     test_tick_rates();
+    test_color_cycle();
     test_bios_integration();
     if (failures == 0) {
         fprintf(results, "PASS\n");

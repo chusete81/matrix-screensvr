@@ -70,6 +70,10 @@ Usa `+` / `-` para subir/bajar la frecuencia en pasos de 1 Hz, entre 1 y
 en el teclado numérico cuando el BIOS entrega esos caracteres.
 Usa `c` / `C` para cambiar el color de las nuevas gotas y espacio para
 alternar la creación de lluvia; las gotas existentes siguen cayendo.
+El color también avanza automáticamente cada 60 segundos, con el mismo
+ciclo que `c`, sin recolorear gotas existentes. El intervalo no depende de
+la frecuencia de animación, sigue contando con lluvia OFF y no se reinicia
+al pulsar `c` o `r`.
 Pulsa `r` / `R` para restablecer densidad, frecuencia, color de nuevas gotas
 y lluvia ON a sus valores iniciales, sin alterar las gotas que ya existen.
 Pulsa cualquier otra tecla para salir. La pantalla se borra al terminar.
@@ -133,6 +137,7 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | 1 / 18 | Límites de frecuencia en Hz |
 | `TICK_HZ_STEP` | 1 | Paso en Hz con `+` / `-` |
 | `HEAD_COLOR` | `0x0A` | Atributo de la cabeza (verde intenso) |
+| `COLOR_CYCLE_SECONDS` | 60 | Intervalo de cambio automático de color, en segundos aproximados del reloj BIOS |
 | `TRAIL_COLOR` | `0x02` | Rastro inicial derivado de `HEAD_COLOR`; no configurable por separado |
 | `COLOR_BRIGHT_OFFSET` | `0x08` | Diferencia constante entre atributo de cabeza y rastro |
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido sobre la densidad (%) |
