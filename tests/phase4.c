@@ -153,6 +153,49 @@ static void test_random_ranges(void)
     }
 }
 
+static void test_random_distribution(void)
+{
+    static unsigned int hits[500];
+    unsigned int index;
+    int value;
+    int all_hit;
+
+    /* Un periodo completo del xorshift cubre todos los valores con
+       frecuencias que difieren a lo sumo en uno. */
+    for (index = 0; index < 500; ++index) {
+        hits[index] = 0;
+    }
+    for (index = 0; index < 65535u; ++index) {
+        value = random_range(1, 500);
+        check(value >= 1 && value <= 500, "random wide range");
+        ++hits[value - 1];
+    }
+    all_hit = 1;
+    for (index = 0; index < 500; ++index) {
+        if (hits[index] < 131 || hits[index] > 132) {
+            all_hit = 0;
+        }
+    }
+    check(all_hit, "random full-period uniformity");
+
+    for (index = 0; index < 10; ++index) {
+        hits[index] = 0;
+    }
+    for (index = 0; index < 1000; ++index) {
+        ++hits[random_range(0, 9)];
+    }
+    all_hit = 1;
+    for (index = 0; index < 10; ++index) {
+        if (hits[index] < 50 || hits[index] > 150) {
+            all_hit = 0;
+        }
+    }
+    check(all_hit, "random short-run spread");
+
+    value = random_range(INT_MIN, INT_MAX);
+    check(value >= INT_MIN && value <= INT_MAX, "random full int range");
+}
+
 static void test_symbols(void)
 {
     static const unsigned char expected[] = {
@@ -716,6 +759,7 @@ void main(void)
     }
 
     test_random_ranges();
+    test_random_distribution();
     test_symbols();
     test_growth_and_capacity();
     test_density_adjustment();

@@ -21,6 +21,12 @@ tienen prioridad sobre microoptimizaciones del bucle.
 
 **Impacto teórico: muy alto. Riesgo de cambio visual: medio.**
 
+**Estado: implementado.** Xorshift de 16 bits (7, 9, 8) y mapeo
+`(estado * rango) >> 16` con una sola `MUL` (`#pragma aux mul_high`).
+Builds y `wmake test` con `PASS`; ejecución en DOSBox-X correcta. Pendiente
+de validación en el 8088 real. Detalle en «Generador aleatorio» de
+`docs\diseno_tecnico.md`.
+
 `random_range()` usa `rand()` y `% range`. En Open Watcom, el generador y la
 división pueden implicar aritmética costosa para el 8088. La función se usa
 varias veces al crear una gota, al avanzar cada cabeza y al seleccionar y

@@ -563,18 +563,28 @@ verde y lluvia ON, además de vaciar gotas y cola.
 
 ## Generador aleatorio
 
-Se usa `rand()` / `srand()` de la biblioteca de Open Watcom; no se requiere
-portabilidad.
+Desde la optimización 1 (`docs\plan_optimizacion.md`) se usa un generador
+propio en `src\rng.c`; ya no se enlazan `rand()` / `srand()`.
 
+- Algoritmo: xorshift de 16 bits con desplazamientos (7, 9, 8). Periodo
+  65535; el estado nunca vale cero. Solo usa desplazamientos y XOR de
+  16 bits (el `<< 8` se compila como movimiento de byte).
 - Semilla: parte baja del contador de ticks del BIOS al arrancar, para que
-  cada ejecución sea distinta.
+  cada ejecución sea distinta; si vale cero se sustituye por 1.
 - Todo el código usa la función propia `int random_range(int min, int max)`
-  (ambos incluidos), en lugar de llamar directamente a `rand()`. Así puede
-  sustituirse por un generador más ligero si el rendimiento lo requiere.
-- Sin contraindicaciones relevantes: `rand()` de Watcom usa aritmética de
-  32 bits y el módulo implica una división, ambas lentas en un 8088, pero
-  con un máximo de 220 gotas y 18 Hz el coste es asumible. El ligero sesgo
-  del módulo es irrelevante para este uso.
+  (ambos incluidos, admite rango invertido), en lugar de llamar
+  directamente al generador.
+- Mapeo de rango sin división: `min + ((estado * rango) >> 16)`, con una
+  única instrucción `MUL` de 16x16 bits del 8088. Para evitar la llamada
+  de Watcom a `__U4M` (multiplicación de 32 bits) se usa
+  `#pragma aux mul_high`, la única extensión de Open Watcom del módulo.
+  Un rango de 65536 valores se trata aparte devolviendo el estado.
+- Sesgo: sobre un periodo completo, las frecuencias de cada valor difieren
+  como mucho en una unidad (p. ej. 131-132 por valor con rango 500), sesgo
+  inferior al del `rand() % n` anterior. `PHASE4` lo comprueba.
+- Coste estimado frente al anterior: se eliminan el LCG de 32 bits y la
+  división del módulo (cientos de ciclos cada uno en el 8088); la función
+  ocupa 67 bytes y ejecuta una sola `MUL`.
 
 ## Acceso a vídeo
 
@@ -754,6 +764,14 @@ cabeza/color y cola de vídeo. También cubre gotas sin rastro, conjunto de
 un símbolo, mutación sin avance, lluvia OFF, salida diferida, exclusión de
 gotas eliminadas y recién creadas y capacidad de cola con población máxima.
 
+**Validación de la optimización 1 (generador aleatorio):** builds limpios
+optimizado y `DEBUG=1`; `PHASE4`, `CONTROLS` y `TIMERTST` dieron `PASS` en
+ambas variantes. `PHASE4` añade un periodo completo con rango 1-500 (todos
+los valores con 131-132 apariciones), dispersión en una racha corta de
+1000 valores y el rango `INT_MIN`-`INT_MAX`. `MATRIX.COM` optimizado pasa de
+12668 a 12644 bytes. Ejecución en DOSBox-X validada; la medición en el 8088
+real queda a cargo del usuario.
+
 ## Documentación del repositorio
 
 - `README.md`: descripción, requisitos, compilación, ejecución y
@@ -763,6 +781,8 @@ gotas eliminadas y recién creadas y capacidad de cola con población máxima.
 - `docs\diseno_tecnico.md`: este documento.
 - `docs\plan2.md`: plan incremental y criterios de aceptación de los controles
   interactivos (iteración 2).
+- `docs\plan_optimizacion.md`: plan priorizado de optimización de
+  rendimiento para el 8088 y estado de cada medida.
 
 El repositorio git lo inicializa el usuario; los agentes no deben ejecutar
 `git init`.
@@ -831,7 +851,8 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   vectores de interrupción se restauran y la tecla pulsada no llega a DOS.
 - El dibujado escribe directamente en `B800h`, aislado en el módulo de vídeo
   y preparado (`CGA_NO_SNOW`) para esperar al retrazado.
-- Los números aleatorios se obtienen a través de `random_range`, sobre `rand()`.
+- Los números aleatorios se obtienen a través de `random_range`, sobre un
+  xorshift de 16 bits propio (sin `rand()` ni divisiones).
 - Identificadores en inglés; código en módulos dentro de `src\`.
 - `wmake` genera en `target\` todos los objetos y `MATRIX.COM` (8088,
   optimizado para velocidad) sin crear ficheros en `src\`; `target\` está

@@ -21,6 +21,9 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   Plan en `docs\plan2.md`. Builds limpios normal/depuración y pruebas de
   gotas/despacho/temporizador con `PASS` en DOSBox-X; pruebas interactivas
   de todos los controles pendientes.
+- Optimización de rendimiento: plan en `docs\plan_optimizacion.md`. Punto 1
+  (generador xorshift de 16 bits sin `rand()` ni división) implementado y
+  validado en DOSBox-X; pendiente de prueba en el 8088 real.
 
 ## Convenciones
 
