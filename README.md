@@ -48,6 +48,10 @@ Todo lo generado (objetos, mapa de enlazado y ejecutable) se guarda en
 `target\`, que está excluido de git. El directorio `src\` solo contiene
 código fuente.
 
+`wmake test` ejecuta las pruebas exhaustivas de gotas (`PHASE4`) con
+`cycles=max` y restaura `cycles=fixed 240` antes de las pruebas de controles
+y temporizador. El perfil de `wmake run` no cambia.
+
 ## Uso
 
 ```

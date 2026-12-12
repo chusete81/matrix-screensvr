@@ -646,6 +646,11 @@ Objetivos del `makefile`:
   terminar el programa, DOSBox-X se cierra automáticamente.
 - `test`: compila y ejecuta `PHASE4.COM`, `CONTROLS.COM` y `TIMERTST.COM`
   en DOSBox-X; exige `PASS` en los tres informes de `target\`.
+  Ejecuta `PHASE4` con `cycles=max`, ya que sus comprobaciones lógicas
+  usan vídeo en memoria y no esperan ticks reales. Restaura
+  `cycles=fixed 240` antes de `CONTROLS` y `TIMERTST`, conservando las
+  condiciones de las pruebas de hardware y temporización. No reduce la
+  cobertura exhaustiva ni modifica `dosbox.conf` o el objetivo `run`.
 - `clean`: elimina `target\`.
 
 Variante de depuración: `wmake DEBUG=1` compila sin optimizar y con

@@ -70,7 +70,7 @@ test: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) .SYMBOLIC
 	@if exist $(TARGET_DIR)\PHASE4.TXT del $(TARGET_DIR)\PHASE4.TXT
 	@if exist $(TARGET_DIR)\CONTROLS.TXT del $(TARGET_DIR)\CONTROLS.TXT
 	@if exist $(TARGET_DIR)\TIMERTST.TXT del $(TARGET_DIR)\TIMERTST.TXT
-	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "PHASE4.COM" -c "CONTROLS.COM" -c "TIMERTST.COM"
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "config -set cpu cycles=max" -c "PHASE4.COM" -c "config -set cpu cycles=fixed 240" -c "CONTROLS.COM" -c "TIMERTST.COM"
 	@findstr /x "PASS" $(TARGET_DIR)\PHASE4.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\CONTROLS.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\TIMERTST.TXT > nul
