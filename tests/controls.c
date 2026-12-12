@@ -62,6 +62,35 @@ static void test_exit_keys(void)
     timer_stop();
 }
 
+static void test_quit_keys(void)
+{
+    drops_init();
+    timer_start(TICK_HZ);
+    drop_count = 3;
+    drops[0].speed = 50;
+    drops[1].speed = 75;
+    drops[2].speed = 90;
+
+    check(handle_key(0x1071) == 0, "lowercase q starts gradual quit");
+    check(!rain_enabled && quit_requested && quit_pending,
+          "lowercase q stops rain and marks quit pending");
+    check(drops[0].speed == 100 && drops[1].speed == 100 &&
+          drops[2].speed == 100,
+          "lowercase q sets every live drop to maximum speed");
+    check(timer_frequency == TICK_HZ_MAX,
+          "lowercase q sets maximum animation frequency");
+
+    drops_init();
+    drop_count = 2;
+    drops[0].speed = 60;
+    drops[1].speed = 80;
+    check(handle_key(0x1051) == 0,
+          "uppercase Q starts gradual quit");
+    check(drops[0].speed == 100 && drops[1].speed == 100,
+          "uppercase Q sets every live drop to maximum speed");
+    timer_stop();
+}
+
 static void test_color_and_rain_keys(void)
 {
     int index;
@@ -190,6 +219,7 @@ void main(void)
     test_color_and_rain_keys();
     test_reset_settings_key();
     test_exit_keys();
+    test_quit_keys();
     if (failures == 0) {
         fprintf(results, "PASS\n");
     } else {

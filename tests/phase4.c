@@ -624,6 +624,9 @@ static void test_trail_mutation(void)
 
     prepare_mutation_drops(10);
     drops_request_quit();
+    for (index = 1; index < drop_count; ++index) {
+        drops[index].speed = 50;
+    }
     drops[0].speed = 100;
     begin_random_script();
     expect_random(0, symbol_count - 1, 29);

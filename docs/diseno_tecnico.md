@@ -12,9 +12,10 @@
 **Iteración 2:** controles de densidad con arriba/abajo, frecuencia con
 `+` / `-`, color de nuevas gotas con `c` / `C`, lluvia ON/OFF con espacio
 y restablecimiento de ajustes con `r` / `R`. `q`/`Q` pone la lluvia en OFF,
-fija la frecuencia a `TICK_HZ_MAX` y sale cuando desaparece la última gota
-(tras `q` el espacio y el restablecimiento de lluvia se ignoran). Cualquier
-otra tecla provoca la salida.
+fija al 100 % la velocidad de todas las gotas vivas, fija la frecuencia a
+`TICK_HZ_MAX` y sale cuando desaparece la última gota (tras `q` el espacio y
+el restablecimiento de lluvia se ignoran). Cualquier otra tecla provoca la
+salida.
 Las acciones se detallan en «Controles interactivos».
 El plan de implementación está en `docs\plan2.md`.
 
@@ -139,7 +140,7 @@ también entre ticks.
 | `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
 | Espacio | Alternar `rain_enabled` | ON | ON / OFF |
 | `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia | 70, 15 Hz, verde intenso, ON | Valores de `config.h` |
-| `q` / `Q` | Pone la lluvia en OFF, fija la frecuencia a `TICK_HZ_MAX` y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
+| `q` / `Q` | Pone la lluvia en OFF, fija al 100 % la velocidad de todas las gotas vivas, fija la frecuencia a `TICK_HZ_MAX` y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
 | Cualquier otra | Salida por el camino de limpieza normal | — | Incluye Esc, Ctrl+C y Ctrl+Break |
 
 Cada evento leído del BIOS aplica una acción. Se acepta la repetición

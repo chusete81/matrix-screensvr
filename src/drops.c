@@ -235,8 +235,13 @@ void drops_toggle_rain(void)
 
 void drops_request_quit(void)
 {
+    unsigned int index;
+
     rain_enabled = 0;
     quit_requested = 1;
+    for (index = 0; index < drop_count; ++index) {
+        drops[index].speed = 100;
+    }
 }
 
 int drops_is_empty(void)
