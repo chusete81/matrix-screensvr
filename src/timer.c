@@ -50,15 +50,18 @@ void timer_set_hz(int frequency)
     timer_frequency = frequency;
 }
 
-void timer_adjust_hz(int delta)
+int timer_adjust_hz(int delta)
 {
     if (delta > TICK_HZ_MAX - timer_frequency) {
         timer_set_hz(TICK_HZ_MAX);
+        return 1;
     } else if (delta < TICK_HZ_MIN - timer_frequency) {
         timer_set_hz(TICK_HZ_MIN);
+        return 1;
     } else {
         timer_set_hz(timer_frequency + delta);
     }
+    return 0;
 }
 
 int timer_tick_pending(void)

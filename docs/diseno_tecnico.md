@@ -55,6 +55,8 @@ animación. Los demás argumentos no alteran el inicio normal.
 2. Ejecutar el bucle principal de forma indefinida, hasta que el manejador
    de teclado indique que hay que salir.
 3. Al salir:
+   - Cancelar cualquier aviso pendiente, silenciar el altavoz y restaurar
+     el vector INT 1Ch original.
    - Finalizar el temporizador.
    - Restaurar los manejadores de Ctrl+Break originales.
    - Restaurar la pantalla con `video_shutdown()`, solo mediante INT 10h: fijar el modo 03h
@@ -151,6 +153,37 @@ automática del teclado, sin antirrebote ni temporización propia; mantener
 espacio o `c` puede producir varias alternancias o cambios. Alcanzar un
 límite no convierte una tecla de control en tecla de salida.
 
+### Aviso de saturación
+
+Si una flecha o `+` / `-` solicita un valor fuera del rango permitido,
+se emite un beep de 1568 Hz durante **un tick completo del reloj del
+sistema** (~54,9 ms), también con lluvia OFF o salida gradual. Incluye
+los saltos parciales de densidad (`196 -> 200`, `5 -> 1`) y los intentos
+de superar un extremo estando ya en él. Alcanzar exactamente un extremo
+sin excederlo no suena. Los demás controles, incluidos `r` y `q`, no
+producen avisos.
+
+`drops_adjust_density()` y `timer_adjust_hz()` devuelven 1 si saturan y
+0 en caso contrario; `handle_key()` solicita `sound_beep()` únicamente
+en el primer caso. El acceso al altavoz queda aislado en `sound.c` y
+`sndstub.asm`. `sound_init()` instala un manejador de INT 1Ch que encadena
+siempre el anterior y conserva registros y flags, sin llamar a DOS ni
+depender del DS interrumpido.
+
+El aviso se encola sin bloquear: empieza en el siguiente tick BIOS y
+termina en el posterior, independientemente de la frecuencia de animación,
+el sondeo del bucle y los frames lentos. Un nuevo aviso sustituye al
+pendiente; si ya está sonando, prolonga el sonido hasta un tick completo
+después del siguiente tick BIOS. No se acumula una cola de tonos.
+
+Solo se programa el canal 2 del PIT, en modo 3, con divisor 761:
+`1193182 / 761 = 1567,94 Hz`, la aproximación hardware más cercana a
+1568 Hz. No se modifica el canal 0 ni la hora de DOS. Los bits 0-1 del
+puerto `61h` conectan/desconectan el altavoz conservando los demás bits.
+`sound_stop()` cancela el aviso, apaga el altavoz y restaura INT 1Ch por
+el camino normal de salida, también con Ctrl+C/Ctrl+Break. No se restaura
+un tono previo de otro programa. `-v` no inicializa el sonido.
+
 ### 5. `r` / `R`: restablecer ajustes
 
 `r` y `R` restablecen inmediatamente la densidad a `DENSITY`, la frecuencia
@@ -202,7 +235,7 @@ extremos, y delega en `timer_set_hz()`.
   temporizador. Se conservan el acumulador y la referencia al último tick
   BIOS; la nueva frecuencia se usa al procesar el siguiente tick BIOS.
 - Cambia el ritmo de toda la animación, incluidas las gotas existentes,
-  manteniendo sus velocidades porcentuales. No se modifica el PIT y se
+  manteniendo sus velocidades porcentuales. El ajuste no modifica el PIT y se
   conserva la aproximación temporal de ~18,2 Hz del BIOS.
 
 ### 3. `c` / `C`: color de las nuevas gotas
@@ -502,7 +535,7 @@ Todo el manejo del temporizador queda encapsulado en el módulo
 ```c
 void timer_start(int hz);
 void timer_set_hz(int hz);
-void timer_adjust_hz(int delta);
+int  timer_adjust_hz(int delta);
 int  timer_tick_pending(void);
 int  timer_color_cycle_pending(void);
 void timer_reset_color_cycle(void);
@@ -518,8 +551,10 @@ reprogramando el PIT), solo cambiará este módulo.
 Se usa **solo el reloj del BIOS**, aceptando tiempos aproximados y
 fotogramas irregulares.
 
-- No se reprograma el PIT ni se instala manejador de INT 08h. La hora de DOS
+- No se reprograma el canal 0 del PIT ni se instala manejador de INT 08h. La hora de DOS
   no se ve afectada y `timer_stop` no necesita restaurar nada.
+  El aviso de saturación usa exclusivamente el canal 2 del PIT y un
+  manejador independiente de INT 1Ch; no altera este temporizador.
 - Se sondea el contador de ticks del BIOS mediante INT 1Ah, función 00h
   (doble palabra equivalente a `0040:006C`, incrementada por INT 08h a
   ~18,2 Hz).
@@ -613,6 +648,7 @@ las variables de estado, con un comentario que explique su uso.
 | `DENSITY_STEP` | constante implementada | 5 | 5 | No |
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | constantes implementadas | 1 / 18 | 1 / 18 | No |
 | `TICK_HZ_STEP` | constante implementada | 1 | 1 | No |
+| `LIMIT_BEEP_HZ` | constante | 19-1193182 Hz (divisor PIT de 1-65535) | 1568 Hz | No |
 | `COLOR_BRIGHT_OFFSET` | constante implementada | `0x08` | `0x08` | No |
 | `symbols` / `symbol_count` | array `const unsigned char` / `int` calculado con `sizeof` | Selección CP437 | 55 símbolos | No |
 | `DENSITY_TOLERANCE_PCT` | constante | ≥ 0 | 10 | No |
@@ -709,6 +745,8 @@ matrix-screensvr\
 │   ├── config.h       constantes y valores iniciales configurables
 │   ├── keyboard.c/.h  consulta no bloqueante, vaciado del buffer, Ctrl+Break
 │   ├── timer.c/.h     temporizador aislado (contador de ticks del BIOS)
+│   ├── sound.c/.h     aviso de saturación mediante el altavoz del PC
+│   ├── sndstub.asm    inicio/apagado por INT 1Ch, encadenando el anterior
 │   ├── video.c/.h     modo de vídeo, cursor, escritura en B800h
 │   ├── drops.c/.h     estado y lógica de las gotas, símbolos
 │   └── rng.c/.h       envoltorio del generador aleatorio
@@ -741,11 +779,12 @@ Objetivos del `makefile`:
   `target\*.obj` y enlaza `target\MATRIX.COM`.
 - `run`: ejecuta `all` y lanza `MATRIX.COM` en DOSBox-X. Al
   terminar el programa, DOSBox-X se cierra automáticamente.
-- `test`: ejecuta `clean`, compila y ejecuta `PHASE4.COM`, `CONTROLS.COM` y `TIMERTST.COM`
-  en DOSBox-X; exige `PASS` en los tres informes de `target\`.
+- `test`: ejecuta `clean`, compila y ejecuta `PHASE4.COM`, `CONTROLS.COM`,
+  `TIMERTST.COM` y `SOUNDTST.COM` en DOSBox-X; exige `PASS` en los cuatro
+  informes de `target\`.
   Ejecuta `PHASE4` con `cycles=max`, ya que sus comprobaciones lógicas
   usan vídeo en memoria y no esperan ticks reales. Restaura
-  `cycles=fixed 240` antes de `CONTROLS` y `TIMERTST`, conservando las
+  `cycles=fixed 240` antes de `CONTROLS`, `TIMERTST` y `SOUNDTST`, conservando las
   condiciones de las pruebas de hardware y temporización. No reduce la
   cobertura exhaustiva ni modifica `dosbox.conf` o el objetivo `run`.
 - `clean`: elimina `target\`.
@@ -912,6 +951,11 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   nunca se borran gotas anticipadamente para reducir población.
 - Frecuencia: saltos saturados de 1 entre 1 y 18 Hz, sin reinicio del
   acumulador ni del estado de las gotas.
+- Saturación: aviso de 1568 Hz solo al exceder un límite de densidad o Hz,
+  con duración de un tick BIOS completo y sin bloquear la animación.
+  `CONTROLS` comprueba el despacho y los extremos exactos/parciales;
+  `SOUNDTST` comprueba divisor, activación/apagado por ticks reales sin
+  sondeo de animación, cancelación y restauración de INT 1Ch.
 - Colores: siete cambios devuelven al verde; todos los rastros son el color
   de su propia cabeza menos `0x08`, sin recolorear gotas previas ni la cola
   de escrituras pendiente.

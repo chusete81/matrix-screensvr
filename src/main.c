@@ -5,6 +5,7 @@
 #include "drops.h"
 #include "keyboard.h"
 #include "rng.h"
+#include "sound.h"
 #include "timer.h"
 #include "video.h"
 
@@ -14,18 +15,26 @@ static int handle_key(unsigned int key)
 {
     switch (key) {
     case 0x4800:
-        drops_adjust_density(DENSITY_STEP);
+        if (drops_adjust_density(DENSITY_STEP)) {
+            sound_beep();
+        }
         return 0;
     case 0x5000:
-        drops_adjust_density(-DENSITY_STEP);
+        if (drops_adjust_density(-DENSITY_STEP)) {
+            sound_beep();
+        }
         return 0;
     }
     switch (key & 0x00FF) {
     case '+':
-        timer_adjust_hz(TICK_HZ_STEP);
+        if (timer_adjust_hz(TICK_HZ_STEP)) {
+            sound_beep();
+        }
         return 0;
     case '-':
-        timer_adjust_hz(-TICK_HZ_STEP);
+        if (timer_adjust_hz(-TICK_HZ_STEP)) {
+            sound_beep();
+        }
         return 0;
     case 'c':
     case 'C':
@@ -69,6 +78,7 @@ int main(int argc, char *argv[])
     rng_seed();
     drops_init();
     timer_start(TICK_HZ);
+    sound_init();
 
     quit = 0;
     while (!quit) {
@@ -91,6 +101,7 @@ int main(int argc, char *argv[])
         }
     }
 
+    sound_stop();
     timer_stop();
     keyboard_exit();
     video_shutdown();

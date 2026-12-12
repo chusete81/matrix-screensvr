@@ -3,11 +3,12 @@ TARGET = $(TARGET_DIR)\MATRIX.COM
 COPY_DIRS = "E:\DosBoxData\C" "E:\RetroComp\FTP server"
 PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
-CONTROLS_OBJECTS = $(TARGET_DIR)\controls.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj
+CONTROLS_OBJECTS = $(TARGET_DIR)\controls.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\sound.obj $(TARGET_DIR)\sndstub.obj
 TIMER_TEST = $(TARGET_DIR)\TIMERTST.COM
+SOUND_TEST = $(TARGET_DIR)\SOUNDTST.COM
 VIDBENCH = $(TARGET_DIR)\VIDBENCH.COM
 
-OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj
+OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj $(TARGET_DIR)\sound.obj $(TARGET_DIR)\sndstub.obj
 
 !ifdef DEBUG
 CFLAGS = -0 -ms -bt=dos -d2 -s -zq
@@ -30,7 +31,7 @@ $(TARGET): $(OBJECTS)
 $(TARGET_DIR):
 	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)
 
-$(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h src\drops.h src\keyboard.h src\rng.h src\timer.h src\video.h
+$(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h src\drops.h src\keyboard.h src\rng.h src\timer.h src\video.h src\sound.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=main.obj ..\src\main.c
 
 $(TARGET_DIR)\config.obj: $(TARGET_DIR) src\config.c src\config.h
@@ -48,6 +49,12 @@ $(TARGET_DIR)\keyboard.obj: $(TARGET_DIR) src\keyboard.c src\keyboard.h
 $(TARGET_DIR)\kbdstub.obj: $(TARGET_DIR) src\kbdstub.asm
 	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=kbdstub.obj ..\src\kbdstub.asm
 
+$(TARGET_DIR)\sound.obj: $(TARGET_DIR) src\sound.c src\sound.h src\config.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=sound.obj ..\src\sound.c
+
+$(TARGET_DIR)\sndstub.obj: $(TARGET_DIR) src\sndstub.asm
+	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=sndstub.obj ..\src\sndstub.asm
+
 $(TARGET_DIR)\rng.obj: $(TARGET_DIR) src\rng.c src\rng.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=rng.obj ..\src\rng.c
 
@@ -60,7 +67,7 @@ $(TARGET_DIR)\phase4.obj: $(TARGET_DIR) tests\phase4.c src\drops.c src\drops.h s
 $(PHASE4_TEST): $(TARGET_DIR)\phase4.obj $(TARGET_DIR)\rng.obj
 	wlink system com name $(PHASE4_TEST) file {$(TARGET_DIR)\phase4.obj $(TARGET_DIR)\rng.obj} option quiet
 
-$(TARGET_DIR)\controls.obj: $(TARGET_DIR) tests\controls.c src\main.c src\drops.c src\drops.h src\config.h src\keyboard.h src\rng.h src\timer.c src\timer.h src\video.h
+$(TARGET_DIR)\controls.obj: $(TARGET_DIR) tests\controls.c src\main.c src\drops.c src\drops.h src\config.h src\keyboard.h src\rng.h src\timer.c src\timer.h src\video.h src\sound.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=controls.obj ..\tests\controls.c
 
 $(CONTROLS_TEST): $(CONTROLS_OBJECTS)
@@ -71,6 +78,12 @@ $(TARGET_DIR)\timertst.obj: $(TARGET_DIR) tests\timertst.c src\timer.c src\timer
 
 $(TIMER_TEST): $(TARGET_DIR)\timertst.obj
 	wlink system com name $(TIMER_TEST) file {$(TARGET_DIR)\timertst.obj} option quiet
+
+$(TARGET_DIR)\soundtst.obj: $(TARGET_DIR) tests\soundtst.c src\sound.c src\sound.h src\config.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=soundtst.obj ..\tests\soundtst.c
+
+$(SOUND_TEST): $(TARGET_DIR)\soundtst.obj $(TARGET_DIR)\sndstub.obj
+	wlink system com name $(SOUND_TEST) file {$(TARGET_DIR)\soundtst.obj $(TARGET_DIR)\sndstub.obj} option quiet
 
 $(TARGET_DIR)\vidbench.obj: $(TARGET_DIR) tests\vidbench.c src\video.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=vidbench.obj ..\tests\vidbench.c
@@ -92,14 +105,16 @@ run: all .SYMBOLIC
 test: prepare .SYMBOLIC
 	wmake $(BUILD_FLAGS) check
 
-check: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) .SYMBOLIC
+check: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) $(SOUND_TEST) .SYMBOLIC
 	@if exist $(TARGET_DIR)\PHASE4.TXT del $(TARGET_DIR)\PHASE4.TXT
 	@if exist $(TARGET_DIR)\CONTROLS.TXT del $(TARGET_DIR)\CONTROLS.TXT
 	@if exist $(TARGET_DIR)\TIMERTST.TXT del $(TARGET_DIR)\TIMERTST.TXT
-	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "config -set cpu cycles=max" -c "PHASE4.COM" -c "config -set cpu cycles=fixed 240" -c "CONTROLS.COM" -c "TIMERTST.COM"
+	@if exist $(TARGET_DIR)\SOUNDTST.TXT del $(TARGET_DIR)\SOUNDTST.TXT
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "config -set cpu cycles=max" -c "PHASE4.COM" -c "config -set cpu cycles=fixed 240" -c "CONTROLS.COM" -c "TIMERTST.COM" -c "SOUNDTST.COM"
 	@findstr /x "PASS" $(TARGET_DIR)\PHASE4.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\CONTROLS.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\TIMERTST.TXT > nul
+	@findstr /x "PASS" $(TARGET_DIR)\SOUNDTST.TXT > nul
 
 clean: .SYMBOLIC
 	@if exist $(TARGET_DIR) rmdir /s /q $(TARGET_DIR)

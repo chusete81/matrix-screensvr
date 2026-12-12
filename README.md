@@ -39,7 +39,7 @@ Desde la raíz del repositorio:
 ```
 wmake            # genera target\MATRIX.COM (optimizado para velocidad)
 wmake DEBUG=1    # versión de depuración
-wmake test       # pruebas de gotas, controles y temporizador en DOSBox-X
+wmake test       # pruebas de gotas, controles, temporizador y sonido en DOSBox-X
 wmake run        # compila y ejecuta en DOSBox-X
 wmake clean      # elimina target\
 ```
@@ -58,7 +58,7 @@ Las pruebas y el benchmark no generan ni copian `MATRIX.COM`.
 
 `wmake test` ejecuta las pruebas exhaustivas de gotas (`PHASE4`) con
 `cycles=max` y restaura `cycles=fixed 240` antes de las pruebas de controles
-y temporizador. El perfil de `wmake run` no cambia.
+y temporizador y sonido. El perfil de `wmake run` no cambia.
 
 ## Uso
 
@@ -76,6 +76,11 @@ recorrido normalmente. Se acepta la repetición automática del teclado.
 Usa `+` / `-` para subir/bajar la frecuencia en pasos de 1 Hz, entre 1 y
 18 Hz (inicial: 15 Hz), sin reiniciar el temporizador. Se reconocen también
 en el teclado numérico cuando el BIOS entrega esos caracteres.
+Si un ajuste excede un límite de densidad o frecuencia, suena un beep de
+1568 Hz durante un tick completo del sistema (~55 ms), sin bloquear la
+animación. Empieza en el siguiente tick BIOS. Alcanzar exactamente un
+límite no suena; tampoco suenan los demás controles. Al salir se cancela
+cualquier beep y se apaga el altavoz.
 Usa `c` / `C` para cambiar el color de las nuevas gotas y espacio para
 alternar la creación de lluvia; las gotas existentes siguen cayendo.
 El color también avanza automáticamente cada 60 segundos, con el mismo
@@ -143,6 +148,7 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `TICK_HZ` | 15 | Frecuencia de animación en Hz (1-18) |
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | 1 / 18 | Límites de frecuencia en Hz |
 | `TICK_HZ_STEP` | 1 | Paso en Hz con `+` / `-` |
+| `LIMIT_BEEP_HZ` | 1568 | Frecuencia del aviso de saturación; dura un tick BIOS completo |
 | `HEAD_COLOR` | `0x0A` | Atributo de la cabeza (verde intenso) |
 | `COLOR_CYCLE_SECONDS` | 60 | Intervalo de cambio automático de color, en segundos aproximados del reloj BIOS |
 | `TRAIL_COLOR` | `0x02` | Rastro inicial derivado de `HEAD_COLOR`; no configurable por separado |

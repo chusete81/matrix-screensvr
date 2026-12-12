@@ -2,9 +2,16 @@
 
 #include "..\src\drops.c"
 #include "..\src\timer.c"
+static int beep_count;
+static void test_sound_beep(void)
+{
+    ++beep_count;
+}
+#define sound_beep test_sound_beep
 #define main animation_main
 #include "..\src\main.c"
 #undef main
+#undef sound_beep
 
 static FILE *results;
 static int failures;
@@ -250,6 +257,58 @@ static void test_frequency_keys(void)
     timer_stop();
 }
 
+static void test_clamp_beeps(void)
+{
+    drops_init();
+    timer_start(TICK_HZ);
+    beep_count = 0;
+    density = DENSITY_MAX - DENSITY_STEP;
+    handle_key(0x4800);
+    check(density == DENSITY_MAX && beep_count == 0,
+          "exact upper density limit is silent");
+    handle_key(0x4800);
+    check(density == DENSITY_MAX && beep_count == 1,
+          "up beyond density limit beeps");
+    density = DENSITY_MAX - 1;
+    handle_key(0x4800);
+    check(density == DENSITY_MAX && beep_count == 2,
+          "partial upper density clamp beeps");
+    density = DENSITY_MIN + DENSITY_STEP;
+    handle_key(0x5000);
+    check(density == DENSITY_MIN && beep_count == 2,
+          "exact lower density limit is silent");
+    handle_key(0x5000);
+    check(density == DENSITY_MIN && beep_count == 3,
+          "down beyond density limit beeps");
+    density = DENSITY_MIN + 1;
+    handle_key(0x5000);
+    check(density == DENSITY_MIN && beep_count == 4,
+          "partial lower density clamp beeps");
+    timer_set_hz(TICK_HZ_MAX - 1);
+    handle_key(0x4E2B);
+    check(timer_frequency == TICK_HZ_MAX && beep_count == 4,
+          "exact upper frequency limit is silent");
+    handle_key(0x0D2B);
+    check(timer_frequency == TICK_HZ_MAX && beep_count == 5,
+          "plus beyond frequency limit beeps");
+    timer_set_hz(TICK_HZ_MIN + 1);
+    handle_key(0x4A2D);
+    check(timer_frequency == TICK_HZ_MIN && beep_count == 5,
+          "exact lower frequency limit is silent");
+    handle_key(0x0C2D);
+    check(timer_frequency == TICK_HZ_MIN && beep_count == 6,
+          "minus beyond frequency limit beeps");
+    handle_key(0x3920);
+    handle_key(0x5000);
+    check(!rain_enabled && beep_count == 7, "clamp beeps with rain off");
+    handle_key(0x1372);
+    handle_key(0x2E63);
+    handle_key(0x1071);
+    handle_key(0x011B);
+    check(beep_count == 7, "reset color gradual quit and exit are silent");
+    timer_stop();
+}
+
 void main(void)
 {
     results = fopen("CONTROLS.TXT", "w");
@@ -264,6 +323,7 @@ void main(void)
     test_automatic_color();
     test_exit_keys();
     test_quit_keys();
+    test_clamp_beeps();
     if (failures == 0) {
         fprintf(results, "PASS\n");
     } else {

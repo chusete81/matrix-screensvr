@@ -53,15 +53,15 @@ static void test_frequency_adjustment(void)
     timer_adjust_hz(-TICK_HZ_STEP);
     check(timer_frequency == TICK_HZ - 1,
           "frequency decreases from initial value");
-    timer_adjust_hz(INT_MAX);
+    check(timer_adjust_hz(INT_MAX), "maximum frequency delta reports clamp");
     check(timer_frequency == 18, "maximum delta clamps without overflow");
     timer_adjust_hz(TICK_HZ_STEP);
     check(timer_frequency == 18, "upper frequency limit is stable");
-    timer_adjust_hz(INT_MIN);
+    check(timer_adjust_hz(INT_MIN), "minimum frequency delta reports clamp");
     check(timer_frequency == 1, "minimum delta clamps without overflow");
     timer_adjust_hz(-TICK_HZ_STEP);
     check(timer_frequency == 1, "lower frequency limit is stable");
-    timer_adjust_hz(0);
+    check(!timer_adjust_hz(0), "zero frequency delta reports no clamp");
     check(timer_frequency == 1, "zero delta preserves frequency");
     timer_set_hz(INT_MAX);
     check(timer_frequency == 18, "setter clamps upper limit");

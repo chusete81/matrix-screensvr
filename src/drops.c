@@ -368,15 +368,18 @@ int drops_is_empty(void)
     return drop_count == 0;
 }
 
-void drops_adjust_density(int delta)
+int drops_adjust_density(int delta)
 {
     if (delta > DENSITY_MAX - density) {
         density = DENSITY_MAX;
+        return 1;
     } else if (delta < DENSITY_MIN - density) {
         density = DENSITY_MIN;
+        return 1;
     } else {
         density += delta;
     }
+    return 0;
 }
 
 void drops_draw(void)

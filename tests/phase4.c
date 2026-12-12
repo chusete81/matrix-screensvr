@@ -350,13 +350,15 @@ static void test_density_adjustment(void)
     check(density == DENSITY_MAX, "density clamps at maximum");
     drops_adjust_density(DENSITY_STEP);
     check(density == DENSITY_MAX, "density stays at upper limit");
-    drops_adjust_density(INT_MIN);
+    check(drops_adjust_density(INT_MIN),
+          "minimum density delta reports clamp");
     check(density == DENSITY_MIN, "minimum delta clamps without overflow");
     drops_adjust_density(-DENSITY_STEP);
     check(density == DENSITY_MIN, "density stays at lower limit");
-    drops_adjust_density(INT_MAX);
+    check(drops_adjust_density(INT_MAX),
+          "maximum density delta reports clamp");
     check(density == DENSITY_MAX, "maximum delta clamps without overflow");
-    drops_adjust_density(0);
+    check(!drops_adjust_density(0), "zero density delta reports no clamp");
     check(density == DENSITY_MAX, "zero delta preserves density");
 
     drops_init();

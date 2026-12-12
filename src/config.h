@@ -43,6 +43,8 @@
 #define TICK_HZ_MAX 18
 /* Incremento o decremento aplicado por cada ajuste de frecuencia. */
 #define TICK_HZ_STEP 1
+/* Frecuencia del aviso de saturacion en el altavoz del PC. */
+#define LIMIT_BEEP_HZ 1568
 /* Activa 1 o desactiva 0 la espera contra la nieve CGA. */
 #define CGA_NO_SNOW 0
 /* Número de columnas visibles en modo texto CGA. */
