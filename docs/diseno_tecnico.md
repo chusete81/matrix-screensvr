@@ -45,8 +45,8 @@ animación. Los demás argumentos no alteran el inicio normal.
 ## Ciclo de ejecución
 
 1. Al iniciar:
-   - Establecer el modo de texto estándar 80x25 en color (modo BIOS 03h) y
-     dejar la pantalla vacía con fondo negro.
+   - Establecer el modo de texto estándar 80x25 en color (modo BIOS 03h);
+     el propio cambio de modo deja la pantalla vacía con fondo negro.
    - Ocultar el cursor (INT 10h, función 01h).
    - Instalar los manejadores de Ctrl+Break (ver más abajo).
    - Descartar cualquier tecla pendiente en el buffer del teclado, para que
@@ -57,13 +57,16 @@ animación. Los demás argumentos no alteran el inicio normal.
 3. Al salir:
    - Finalizar el temporizador.
    - Restaurar los manejadores de Ctrl+Break originales.
-   - Borrar la pantalla y situar el cursor en la esquina superior izquierda.
-   - Restaurar el cursor visible estándar.
+   - Restaurar la pantalla con `video_shutdown()`, solo mediante INT 10h: fijar el modo 03h
+     (80x25 color, el BIOS limpia la pantalla), cursor visible estándar
+     (líneas 6-7), página visible 0 y cursor en fila 0, columna 0.
    - Devolver el control a MS-DOS sin mostrar ningún mensaje.
 
 La tecla que provoca la salida se consume (se lee del buffer), de modo que no
-llega al intérprete de comandos. Restaurar el modo de vídeo previo no forma
-parte de los requisitos actuales.
+llega al intérprete de comandos. Con `-v` el programa no inicializa el vídeo
+ni dibuja lluvia, por lo que no restaura la pantalla. Se fija siempre el
+modo 03h; restaurar el modo de vídeo previo no forma parte de los
+requisitos actuales.
 
 ### Ctrl+C y Ctrl+Break
 
@@ -667,7 +670,8 @@ de CGA en modo texto (segmento `B800h`), sin usar INT 10h para el dibujado.
 - INT 10h se usa para fijar el modo de vídeo y la posición y forma del cursor;
   el dibujado se realiza directamente en memoria.
 - Todo acceso a vídeo pasa por el módulo de vídeo: `video_init()`,
-  `video_put(x, y, ch, attr)`, `video_clear()`, `video_shutdown()`. El
+  `video_put(x, y, ch, attr)`, `video_shutdown()`
+  (restauración final solo por BIOS: modo 03h, cursor, página 0). El
   programa de prueba de fase 2 escribe dos celdas con los atributos verde
   intenso y verde normal antes de limpiar y restaurar el cursor.
 - `video_put` calcula la celda con una tabla de inicios de fila

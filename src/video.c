@@ -41,26 +41,26 @@ void video_init(void)
         row_start[row] = (unsigned int)row * VIDEO_COLUMNS;
     }
     set_cursor_shape(0x20, 0x00);
-    video_clear();
 }
 
+/* Restaura la pantalla solo mediante BIOS: sin puertos ni escritura en VRAM. */
 void video_shutdown(void)
 {
-    video_clear();
-    set_cursor_position(0, 0);
+    union REGS registers;
+
+    /* Modo texto 80x25 color; el BIOS limpia la pantalla. */
+    registers.h.ah = 0x00;
+    registers.h.al = 0x03;
+    int86(0x10, &registers, &registers);
+
     set_cursor_shape(0x06, 0x07);
-}
 
-void video_clear(void)
-{
-    unsigned char column;
-    unsigned char row;
+    /* Página visible 0. */
+    registers.h.ah = 0x05;
+    registers.h.al = 0x00;
+    int86(0x10, &registers, &registers);
 
-    for (row = 0; row < VIDEO_ROWS; ++row) {
-        for (column = 0; column < VIDEO_COLUMNS; ++column) {
-            video_put(column, row, ' ', 0x00);
-        }
-    }
+    set_cursor_position(0, 0);
 }
 
 void video_put(unsigned char column, unsigned char row,
