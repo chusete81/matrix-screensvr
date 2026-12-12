@@ -17,6 +17,9 @@ struct drop {
     int trail_start;
     int speed;
     int advance;
+    int next;
+    unsigned char absorbed;
+    unsigned char dead;
     unsigned char head_symbol;
     unsigned char head_color;
     unsigned char trail_color;
@@ -32,6 +35,7 @@ struct video_write {
 
 static struct drop drops[MAX_DROPS];
 static struct video_write pending_writes[MAX_PENDING_WRITES];
+static int column_head[SCREEN_WIDTH];
 static unsigned int drop_count;
 static unsigned int pending_write_count;
 static int density = DENSITY;
@@ -100,14 +104,23 @@ static unsigned char random_symbol(void)
 static void create_drop(void)
 {
     struct drop *drop;
+    struct drop *other;
+    int column;
+    int row;
+    int link;
 
     if (drop_count >= MAX_DROPS) {
         return;
     }
 
+    column = random_range(0, SCREEN_WIDTH - 1);
+    row = random_range(0, SPAWN_ROWS - 1);
+
     drop = &drops[drop_count];
-    drop->column = random_range(0, SCREEN_WIDTH - 1);
-    drop->row =     random_range(0, SPAWN_ROWS - 1);
+    drop->column = column;
+    drop->row = row;
+    drop->absorbed = 0;
+    drop->dead = 0;
     drop->trail_length = random_range(TRAIL_MIN, TRAIL_MAX);
     drop->trail_count = 0;
     drop->trail_start = 0;
@@ -120,16 +133,69 @@ static void create_drop(void)
         drop->head_color = SHOOTING_STAR_COLOR;
         drop->speed = 100;
     }
+
+    /* No se crea si su rastro potencial (hasta trail_length) puede solaparse
+       con otra gota de la columna, ni sobre una fusion en curso: el rastro
+       ajeno no podria borrarse correctamente. */
+    for (link = column_head[column]; link >= 0; link = other->next) {
+        other = &drops[link];
+        if (other->absorbed ||
+            (other->row - other->trail_length <= row && row <= other->row) ||
+            (row - drop->trail_length <= other->row && other->row <= row)) {
+            return;
+        }
+    }
+
+    drop->next = column_head[column];
+    column_head[column] = (int)drop_count;
     ++drop_count;
 
     queue_write(drop->column, drop->row, drop->head_symbol, drop->head_color);
 }
 
+static int *find_link(int column, int target)
+{
+    int *link;
+
+    link = &column_head[column];
+    while (*link != target) {
+        link = &drops[*link].next;
+    }
+    return link;
+}
+
 static void remove_drop(unsigned int index)
 {
+    *find_link(drops[index].column, (int)index) = drops[index].next;
     --drop_count;
     if (index != drop_count) {
         drops[index] = drops[drop_count];
+        *find_link(drops[index].column, (int)drop_count) = (int)index;
+    }
+}
+
+/* Tras avanzar, la gota absorbe a las que tiene debajo en su columna cuyo
+   rastro alcanza: dejan de borrar cola y mutar (la gota que las absorbe
+   barrera sus celdas) y se eliminan al llegar a su cabeza. */
+static void resolve_contacts(unsigned int index)
+{
+    struct drop *drop;
+    struct drop *other;
+    int link;
+
+    drop = &drops[index];
+    for (link = column_head[drop->column]; link >= 0; link = other->next) {
+        other = &drops[link];
+        if (link == (int)index || other->dead || other->row < drop->row ||
+            drop->speed <= other->speed) {
+            continue;
+        }
+        if (other->row - other->trail_count <= drop->row) {
+            other->absorbed = 1;
+        }
+        if (other->row == drop->row) {
+            other->dead = 1;
+        }
     }
 }
 
@@ -159,7 +225,7 @@ static void advance_drop(struct drop *drop)
     drop->head_symbol = random_symbol();
     queue_write(drop->column, drop->row, drop->head_symbol, drop->head_color);
 
-    if (was_full) {
+    if (was_full && !drop->absorbed) {
         queue_write(drop->column, drop->row - drop->trail_length - 1,
                     ' ', 0x00);
     }
@@ -172,6 +238,9 @@ static void mutate_trail(struct drop *drop)
     int index;
     unsigned char symbol;
 
+    if (drop->absorbed) {
+        return;
+    }
     first = drop->row - SCREEN_HEIGHT;
     if (first < 0) {
         first = 0;
@@ -247,6 +316,11 @@ static void mutate_trails(void)
 
 void drops_init(void)
 {
+    unsigned int column;
+
+    for (column = 0; column < SCREEN_WIDTH; ++column) {
+        column_head[column] = -1;
+    }
     drop_count = 0;
     pending_write_count = 0;
     density = DENSITY;
@@ -330,10 +404,16 @@ void drops_update(void)
 
     index = 0;
     while (index < drop_count) {
+        if (drops[index].dead) {
+            remove_drop(index);
+            continue;
+        }
+
         drops[index].advance += drops[index].speed;
         if (drops[index].advance >= 100) {
             drops[index].advance -= 100;
             advance_drop(&drops[index]);
+            resolve_contacts(index);
         }
 
         if (drops[index].row - drops[index].trail_count >= SCREEN_HEIGHT) {

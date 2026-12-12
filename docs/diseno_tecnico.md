@@ -437,7 +437,10 @@ estado:
    se alcanza gradualmente, en varios ticks).
    Si no, no se crea ninguna.
 5. Cada gota nueva recibe columna, fila inicial, longitud de rastro,
-   velocidad y acumulador de avance aleatorios.
+   velocidad y acumulador de avance aleatorios. Si su rastro potencial
+   (`trail_length`) puede solaparse con otra gota de la misma columna, o
+   la columna tiene una fusión en curso, la alta se descarta (los sorteos
+   ya se han realizado) y se reintenta en ticks posteriores.
 
 Como el bucle ejecuta "dibujar → calcular", una gota creada en un tick
 aparece en pantalla en el siguiente redibujado (un frame de retraso); se
@@ -456,6 +459,22 @@ La tabla de gotas es estática, dimensionada para el peor caso:
 
 La iteración 2 permite ajustar la densidad con flechas sin eliminar gotas
 y condiciona la creación a lluvia ON, según «Controles interactivos».
+
+### Fusión de gotas en la misma columna
+
+Una gota rápida que alcanza por arriba a una más lenta de su misma columna
+la **absorbe** para evitar que su cabeza y su borrado de cola corrompan el
+rastro ajeno:
+
+- Cada columna tiene una lista enlazada de sus gotas (`column_head[]` y
+  `next` en cada gota; coste de unos pocos enteros por avance).
+- Tras avanzar la gota A, para cada gota B de su columna con
+  `A.speed > B.speed`, `B.row >= A.row` y
+  `B.row - B.trail_count <= A.row`, B queda `absorbed`: deja de borrar su
+  cola y de mutar el rastro; la cola de A barre sus celdas.
+- Cuando `A.row == B.row`, B se marca `dead` y se elimina al inicio de su
+  turno. El resultado visual es una sola gota rápida que arrastra a la lenta.
+- Gotas con la misma velocidad nunca se alcanzan.
 
 ## Temporizador de animación
 

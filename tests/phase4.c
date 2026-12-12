@@ -97,6 +97,23 @@ static int valid_symbol(unsigned char symbol)
     return 0;
 }
 
+/* Reconstruye las listas por columna tras fabricar gotas a mano. */
+static void relink_drops(void)
+{
+    unsigned int index;
+    int column;
+
+    for (column = 0; column < SCREEN_WIDTH; ++column) {
+        column_head[column] = -1;
+    }
+    for (index = 0; index < drop_count; ++index) {
+        drops[index].absorbed = 0;
+        drops[index].dead = 0;
+        drops[index].next = column_head[drops[index].column];
+        column_head[drops[index].column] = (int)index;
+    }
+}
+
 static int valid_drop_state(void)
 {
     unsigned int index;
@@ -220,6 +237,28 @@ static void test_symbols(void)
     end_random_script();
 }
 
+static void init_test_drop(int column, int row, int length, int speed)
+{
+    struct drop *drop;
+
+    drop = &drops[drop_count];
+    drop->column = column;
+    drop->row = row;
+    drop->trail_length = length;
+    drop->trail_count = 0;
+    drop->trail_start = 0;
+    drop->speed = speed;
+    drop->advance = 0;
+    drop->absorbed = 0;
+    drop->dead = 0;
+    drop->head_symbol = symbols[0];
+    drop->head_color = HEAD_COLOR;
+    drop->trail_color = HEAD_COLOR - COLOR_BRIGHT_OFFSET;
+    drop->next = column_head[column];
+    column_head[column] = (int)drop_count;
+    ++drop_count;
+}
+
 static void test_growth_and_capacity(void)
 {
     int index;
@@ -238,6 +277,7 @@ static void test_growth_and_capacity(void)
     drop_count = 1;
     drop = &drops[0];
     drop->column = 0;
+    relink_drops();
     drop->row = 0;
     drop->trail_length = TRAIL_MIN;
     drop->trail_count = 0;
@@ -251,9 +291,11 @@ static void test_growth_and_capacity(void)
 
     drops_init();
     density = 100;
-    for (index = 0; index < MAX_DROPS + 1; ++index) {
-        create_drop();
+    for (index = 0; index < MAX_DROPS; ++index) {
+        init_test_drop(index % SCREEN_WIDTH, index / SCREEN_WIDTH, TRAIL_MIN, 100);
+        queue_write(drops[index].column, drops[index].row, 'A', HEAD_COLOR);
     }
+    create_drop();
     check(drop_count == MAX_DROPS, "static drop capacity");
     check(pending_write_count <= MAX_PENDING_WRITES,
           "pending write capacity");
@@ -319,9 +361,8 @@ static void test_density_adjustment(void)
 
     drops_init();
     for (index = 0; index < MAX_DROPS; ++index) {
-        create_drop();
-        drops[index].row = 0;
-        drops[index].speed = 100;
+        init_test_drop(index % SCREEN_WIDTH, 0, TRAIL_MIN, 100);
+        queue_write(drops[index].column, 0, 'A', HEAD_COLOR);
     }
     saved_drop = drops[0];
     drops_adjust_density(-DENSITY_MAX);
@@ -364,6 +405,7 @@ static void test_trail_and_removal(void)
     drop_count = 1;
     drop = &drops[0];
     drop->column = 10;
+    relink_drops();
     drop->row = 10;
     drop->trail_length = 3;
     drop->trail_count = 0;
@@ -420,6 +462,7 @@ static void test_circular_trail_order(void)
     drop_count = 1;
     drop = &drops[0];
     drop->column = 0;
+    relink_drops();
     drop->row = 0;
     drop->speed = 100;
     drop->advance = 0;
@@ -482,6 +525,7 @@ static void test_drop_colors(void)
         check(drops[index].head_color == colors[index],
               "new drop captures selected color");
         drops[index].column = (int)index;
+        relink_drops();
         drops[index].row = 10;
         drops[index].speed = 100;
         drops[index].advance = 0;
@@ -589,6 +633,7 @@ static void prepare_mutation_drops(int count)
     for (index = 0; index < count; ++index) {
         drop = &drops[index];
         drop->column = index % SCREEN_WIDTH;
+        relink_drops();
         drop->row = 10;
         drop->trail_length = 3;
         drop->trail_count = 3;
@@ -852,6 +897,57 @@ static void test_trail_mutation(void)
     drops_init();
 }
 
+static void test_absorption(void)
+{
+    int tick;
+    int row;
+    int blanks_in_trail;
+    int saw_absorbed;
+    int column_other;
+
+    drops_init();
+    clear_test_screen();
+    rain_enabled = 0;
+    init_test_drop(5, 8, 6, 50);
+    init_test_drop(5, 0, 6, 100);
+    init_test_drop(6, 0, 6, 100);
+    drops_update();
+    drops_draw();
+    saw_absorbed = 0;
+    blanks_in_trail = 0;
+    column_other = 0;
+
+    for (tick = 0; tick < 80 && drop_count > 0; ++tick) {
+        drops_update();
+        drops_draw();
+        if (drops[0].absorbed) {
+            saw_absorbed = 1;
+        }
+        /* Tras la absorcion no debe haber huecos entre celdas del rastro. */
+        for (row = 1; saw_absorbed && row + 1 < SCREEN_HEIGHT; ++row) {
+            if (test_screen[row][5][0] == ' ' &&
+                test_screen[row - 1][5][0] != ' ' &&
+                test_screen[row + 1][5][0] != ' ') {
+                ++blanks_in_trail;
+            }
+        }
+        check(valid_drop_state(), "absorption keeps drop state valid");
+    }
+    for (row = 0; row < SCREEN_HEIGHT; ++row) {
+        if (test_screen[row][5][0] != ' ') {
+            ++column_other;
+        }
+    }
+    check(saw_absorbed, "faster drop absorbs slower drop in same column");
+    check(drop_count == 0, "absorbed drops are removed");
+    check(column_other == 0, "absorption leaves no residue in column");
+    check(blanks_in_trail == 0, "absorbed trail has no isolated glitches");
+    check(column_head[5] == -1 && column_head[6] == -1,
+          "column lists empty after removal");
+
+    drops_init();
+}
+
 void main(void)
 {
     rng_seed();
@@ -872,7 +968,7 @@ void main(void)
     test_rain_toggle();
     test_mutation_selection_distribution();
     test_trail_mutation();
-
+    test_absorption();
     if (failures == 0) {
         fprintf(results, "PASS\n");
     } else {
