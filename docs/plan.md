@@ -69,7 +69,7 @@ animación.
 - Instalar manejadores temporales de INT 1Bh e INT 23h para que Ctrl+Break
   y Ctrl+C no aborten la limpieza; guardar y restaurar los vectores.
 - Encapsular el temporizador en `timer.c/.h`. La primera implementación
-  sondea los ticks del BIOS, usa frecuencia inicial de 12 Hz en rango 1–18
+  sondea los ticks del BIOS, usa frecuencia inicial de 15 Hz en rango 1–18
   y acepta intervalos irregulares. No reprograma el PIT.
 
 **Salida / comprobación:** bucle que responde a teclado entre ticks,

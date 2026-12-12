@@ -16,7 +16,7 @@ No se introducen PIT reprogramado, interfaces en pantalla ni dependencias.
 | Funcionalidad | Decisión |
 |---------------|----------|
 | Densidad | Inicial 70; rango 1-200; sumar/restar 5 y saturar; las gotas existentes terminan normalmente |
-| Frecuencia | Inicial 12 Hz; rango 1-18; sumar/restar 1 y saturar, conservando la fase del temporizador |
+| Frecuencia | Inicial 15 Hz; rango 1-18; sumar/restar 1 y saturar, conservando la fase del temporizador |
 | Color | `c` y `C`; verde, cian, rojo, magenta, amarillo, blanco, azul y vuelta al verde; solo nuevas gotas |
 | Rastro | Atributo de cabeza menos `0x08`; sin gris oscuro/negro en el ciclo |
 | Espacio | ON inicial; OFF solo impide nacimientos; los demás controles siguen activos |

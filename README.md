@@ -66,7 +66,7 @@ Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 200
 (inicial: 70). Los límites saturan y las gotas existentes terminan su
 recorrido normalmente. Se acepta la repetición automática del teclado.
 Usa `+` / `-` para subir/bajar la frecuencia en pasos de 1 Hz, entre 1 y
-18 Hz (inicial: 12 Hz), sin reiniciar el temporizador. Se reconocen también
+18 Hz (inicial: 15 Hz), sin reiniciar el temporizador. Se reconocen también
 en el teclado numérico cuando el BIOS entrega esos caracteres.
 Usa `c` / `C` para cambiar el color de las nuevas gotas y espacio para
 alternar la creación de lluvia; las gotas existentes siguen cayendo.
@@ -130,7 +130,7 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `DENSITY` | 70 | Número objetivo de gotas simultáneas (1-200) |
 | `DENSITY_MIN` / `DENSITY_MAX` | 1 / 200 | Límites de densidad |
 | `DENSITY_STEP` | 5 | Paso de ajuste con arriba/abajo |
-| `TICK_HZ` | 12 | Frecuencia de animación en Hz (1-18) |
+| `TICK_HZ` | 15 | Frecuencia de animación en Hz (1-18) |
 | `TICK_HZ_MIN` / `TICK_HZ_MAX` | 1 / 18 | Límites de frecuencia en Hz |
 | `TICK_HZ_STEP` | 1 | Paso en Hz con `+` / `-` |
 | `HEAD_COLOR` | `0x0A` | Atributo de la cabeza (verde intenso) |
@@ -141,6 +141,8 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `TRAIL_MIN` / `TRAIL_MAX` | 3 / 20 | Longitud del rastro (filas, sin la cabeza) |
 | `TRAIL_MUTATION_DROPS_PCT` | 15 | Gotas seleccionadas por tick (%, 0-100) |
 | `TRAIL_MUTATION_CHANCE_PCT` | 10 | Probabilidad de mutación por gota seleccionada (%, 0-100); también con lluvia OFF |
+| `SHOOTING_STAR_ONE_IN` | 500 | Frecuencia de aparición: una estrella fugaz de cada 500 gotas |
+| `SHOOTING_STAR_COLOR` | `0x0F` | Color blanco brillante de la cabeza de la estrella fugaz |
 | `CGA_NO_SNOW` | 0 | 1 = esperar al retrazado para evitar "nieve" en CGA real |
 
 ### Cambiar los símbolos

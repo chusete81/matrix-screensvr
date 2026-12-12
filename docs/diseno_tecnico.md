@@ -134,11 +134,11 @@ también entre ticks.
 |-------|--------|----------------|--------------------|
 | Flecha arriba | `density = clamp(density + 5, 1, 200)` | 70 | 1-200 |
 | Flecha abajo | `density = clamp(density - 5, 1, 200)` | 70 | 1-200 |
-| `+` | `tick_hz = clamp(tick_hz + 1, 1, 18)` | 12 Hz | 1-18 Hz |
-| `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 12 Hz | 1-18 Hz |
+| `+` | `tick_hz = clamp(tick_hz + 1, 1, 18)` | 15 Hz | 1-18 Hz |
+| `-` | `tick_hz = clamp(tick_hz - 1, 1, 18)` | 15 Hz | 1-18 Hz |
 | `c` / `C` | Seleccionar el siguiente color para nuevas gotas | Verde intenso | Ciclo de siete colores definido más abajo |
 | Espacio | Alternar `rain_enabled` | ON | ON / OFF |
-| `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia | 70, 12 Hz, verde intenso, ON | Valores de `config.h` |
+| `r` / `R` | Restablecer densidad, frecuencia, color de nuevas gotas y lluvia | 70, 15 Hz, verde intenso, ON | Valores de `config.h` |
 | `q` / `Q` | Pone la lluvia en OFF, fija la frecuencia a `TICK_HZ_MAX` y sale al desaparecer la última gota (inmediato si ya no hay gotas) | - | - |
 | Cualquier otra | Salida por el camino de limpieza normal | — | Incluye Esc, Ctrl+C y Ctrl+Break |
 
@@ -188,7 +188,7 @@ La frecuencia efectiva solo se almacena en `timer.c` (`timer_frequency`).
 El ajuste satura antes de sumar, evitando desbordamientos con deltas
 extremos, y delega en `timer_set_hz()`.
 
-- Se conservan 12 Hz iniciales y el rango inclusivo 1-18 Hz; el paso es 1 Hz.
+- Se conservan 15 Hz iniciales y el rango inclusivo 1-18 Hz; el paso es 1 Hz.
   Los extremos se saturan, sin vuelta circular.
 - Se reconocen por el byte ASCII (`2Bh` y `2Dh`), tanto en el teclado
   principal como en el numérico si el BIOS devuelve esos caracteres.
@@ -429,7 +429,7 @@ en las fórmulas de este documento):
 | Parámetro | Valor |
 |-----------|-------|
 | Rango permitido | 1 a 18 Hz, ambos incluidos |
-| Valor inicial | 12 Hz |
+| Valor inicial | 15 Hz |
 
 En cada tick el programa redibuja la pantalla con el estado actual y calcula
 el siguiente estado para el próximo redibujado. Desde la fase 2 de la
@@ -491,7 +491,7 @@ color. El ciclo y la tecla se definen en «Controles interactivos».
 
 ### Estrella fugaz
 
-Al crear una gota, con probabilidad `1 / SHOOTING_STAR_ONE_IN` (2000) es una
+Al crear una gota, con probabilidad `1 / SHOOTING_STAR_ONE_IN` (500) es una
 «estrella fugaz»: su cabeza usa `SHOOTING_STAR_COLOR` (`0x0F`, blanco
 brillante) y su velocidad es siempre la máxima (100 %). El rastro conserva
 el color habitual de la gota (`trail_color`, fijado al crearla), también en
@@ -535,7 +535,7 @@ las variables de estado, con un comentario que explique su uso.
 | Nombre | Tipo | Rango | Inicial | Modificable en ejecución (iteración 2) |
 |--------|------|-------|---------|-----------------------------------|
 | `density` | variable `int` | 1-200 | 70 | Sí |
-| `timer_frequency` (`tick_hz`) | variable privada `int` | 1-18 | 8 | Sí |
+| `timer_frequency` (`tick_hz`) | variable privada `int` | 1-18 | 15 | Sí |
 | `head_color` | selección para nuevas gotas y copia por gota | `0x09`-`0x0F`, ciclo desde verde | `0x0A` | Sí, solo selección |
 | `trail_color` | valor derivado, no configurable independiente | `head_color - 0x08` | `0x02` | Indirectamente |
 | `rain_enabled` | estado booleano `int` | 0 / 1 | 1 (ON) | Sí |
@@ -552,7 +552,7 @@ las variables de estado, con un comentario que explique su uso.
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 20 | No |
 | `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 15 | No |
 | `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 10 | No |
-| `SHOOTING_STAR_ONE_IN` | constante | ≥ 1 | 2000 | No |
+| `SHOOTING_STAR_ONE_IN` | constante | ≥ 1 | 500 | No |
 | `SHOOTING_STAR_COLOR` | constante | 0x00-0x0F | 0x0F | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |
 
@@ -822,7 +822,7 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   limitado a `max(1, density * SPAWN_MAX_PCT / 100)`.
 - Los símbolos son los 55 glifos CP437 seleccionados en el array constante
   `symbols`, con su tamaño calculado automáticamente en `symbol_count`.
-- La animación avanza con un temporizador de 1-18 Hz (12 Hz inicial),
+- La animación avanza con un temporizador de 1-18 Hz (15 Hz inicial),
   encapsulado en su propio módulo y basado en el contador de ticks del BIOS.
 - El bucle principal escucha el teclado continuamente y delega cada tecla en
   `handle_key`; en la versión inicial cualquier tecla termina el programa.

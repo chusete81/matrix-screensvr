@@ -370,7 +370,15 @@ static void test_drop_colors(void)
 
     drops_init();
     clear_test_screen();
+    begin_random_script();
     for (index = 0; index < 7; ++index) {
+        expect_random(0, SCREEN_WIDTH - 1, index);
+        expect_random(0, SCREEN_HEIGHT - 1, 10);
+        expect_random(TRAIL_MIN, TRAIL_MAX, TRAIL_MIN);
+        expect_random(SPEED_MIN_PCT, 100, 100);
+        expect_random(0, 99, 0);
+        expect_random(0, symbol_count - 1, 54);
+        expect_random(1, SHOOTING_STAR_ONE_IN, SHOOTING_STAR_ONE_IN);
         check(head_color == colors[index], "color cycle order");
         create_drop();
         check(drops[index].head_color == colors[index],
@@ -385,6 +393,7 @@ static void test_drop_colors(void)
               drops[index].head_symbol == symbol,
               "color change preserves queued birth and symbol");
     }
+    end_random_script();
     check(head_color == HEAD_COLOR, "seven changes return to green");
     drops_draw();
     drops_toggle_rain();
@@ -489,6 +498,7 @@ static void prepare_mutation_drops(int count)
         drop->advance = 0;
         drop->head_symbol = symbols[54];
         drop->head_color = 0x0D;
+        drop->trail_color = 0x05;
         for (trail_index = 0; trail_index < 3; ++trail_index) {
             drop->trail_symbols[trail_index] = symbols[0];
         }
@@ -685,6 +695,7 @@ static void test_trail_mutation(void)
         expect_random(SPEED_MIN_PCT, 100, 100);
         expect_random(0, 99, 0);
         expect_random(0, symbol_count - 1, 54);
+        expect_random(1, SHOOTING_STAR_ONE_IN, SHOOTING_STAR_ONE_IN);
     }
     drops_update();
     end_random_script();
