@@ -67,8 +67,17 @@ int main(int argc, char *argv[])
 
     if (argc > 1 && strcmp(argv[1], "-v") == 0) {
         fprintf(stderr,
-                "Matrix screensaver by Chusete (2026) - Build: %s %s\n",
+                "\nMatrix screensaver by Chusete (2026) - Build: %s %s\n",
                 __DATE__, __TIME__);
+        fprintf(stderr,
+                "\nHelp:\n"
+                "  Up / Down        Increase/decrease density\n"
+                "   + / -           Increase/decrease speed\n"
+                "   Space           Switch ON/OFF rain\n"
+                "     c             Change the color of new drops\n"
+                "     r             Reset initial settings\n"
+                "     q             Stop rain and exit\n"
+                "  Any other key    Exit immediately\n");
         return 0;
     }
 

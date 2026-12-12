@@ -68,7 +68,8 @@ MATRIX -v
 ```
 
 `MATRIX -v` imprime en la salida de error la versión y la fecha y hora de
-compilación, y termina sin iniciar la animación.
+compilación, un texto de ayuda con las teclas disponibles y sus funciones,
+y termina sin iniciar la animación.
 
 Usa arriba/abajo para subir/bajar la densidad en pasos de 5, entre 1 y 200
 (inicial: 70). Los límites saturan y las gotas existentes terminan su
