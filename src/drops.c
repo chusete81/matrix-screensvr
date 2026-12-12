@@ -18,6 +18,7 @@ struct drop {
     int advance;
     unsigned char head_symbol;
     unsigned char head_color;
+    unsigned char trail_color;
     unsigned char trail_symbols[TRAIL_MAX];
 };
 
@@ -89,7 +90,12 @@ static void create_drop(void)
     drop->speed = random_range(SPEED_MIN_PCT, 100);
     drop->advance = random_range(0, 99);
     drop->head_symbol = random_symbol();
+    drop->trail_color = head_color - COLOR_BRIGHT_OFFSET;
     drop->head_color = head_color;
+    if (random_range(1, SHOOTING_STAR_ONE_IN) == 1) {
+        drop->head_color = SHOOTING_STAR_COLOR;
+        drop->speed = 100;
+    }
     ++drop_count;
 
     queue_write(drop->column, drop->row, drop->head_symbol, drop->head_color);
@@ -125,7 +131,7 @@ static void advance_drop(struct drop *drop)
     }
 
     queue_write(drop->column, old_row, drop->head_symbol,
-                drop->head_color - COLOR_BRIGHT_OFFSET);
+                drop->trail_color);
 
     ++drop->row;
     drop->head_symbol = random_symbol();
@@ -162,7 +168,7 @@ static void mutate_trail(struct drop *drop)
     } while (symbol == drop->trail_symbols[index]);
     drop->trail_symbols[index] = symbol;
     queue_write(drop->column, drop->row - index - 1, symbol,
-                drop->head_color - COLOR_BRIGHT_OFFSET);
+                drop->trail_color);
 }
 
 static void mutate_trails(void)

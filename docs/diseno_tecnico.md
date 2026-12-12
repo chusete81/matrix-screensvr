@@ -489,6 +489,14 @@ apariencia puede ser distinta. En la iteración 2 el rastro se deriva
 restando `COLOR_BRIGHT_OFFSET` (`0x08`). Cada gota conserva su propio
 color. El ciclo y la tecla se definen en «Controles interactivos».
 
+### Estrella fugaz
+
+Al crear una gota, con probabilidad `1 / SHOOTING_STAR_ONE_IN` (2000) es una
+«estrella fugaz»: su cabeza usa `SHOOTING_STAR_COLOR` (`0x0F`, blanco
+brillante) y su velocidad es siempre la máxima (100 %). El rastro conserva
+el color habitual de la gota (`trail_color`, fijado al crearla), también en
+las mutaciones.
+
 ## Conjunto de símbolos configurable
 
 Los símbolos se definen en `src\drops.c` mediante un array constante de
@@ -544,6 +552,8 @@ las variables de estado, con un comentario que explique su uso.
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 20 | No |
 | `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 15 | No |
 | `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 10 | No |
+| `SHOOTING_STAR_ONE_IN` | constante | ≥ 1 | 2000 | No |
+| `SHOOTING_STAR_COLOR` | constante | 0x00-0x0F | 0x0F | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |
 
 `DENSITY`, `TICK_HZ` y `HEAD_COLOR` definen los valores iniciales, no los
