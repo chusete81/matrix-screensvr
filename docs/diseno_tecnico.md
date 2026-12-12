@@ -296,9 +296,10 @@ columna:
 La cabeza y el rastro se cuentan por separado: una gota con rastro de
 longitud `L` ocupa `L + 1` filas visibles (cabeza + `L` celdas de rastro).
 
-**Creación:** la columna (x, 0-79) y la fila inicial de la cabeza (y, 0-19)
+**Creación:** la columna (x, 0-79) y la fila inicial de la cabeza
+(y, 0-`SPAWN_ROWS - 1`)
 se eligen al azar en el momento de crear la gota. La fila inicial se limita
-a las primeras `SPAWN_ROWS` (20) filas, porque la parte superior de la
+a las primeras `SPAWN_ROWS` (18) filas, porque la parte superior de la
 pantalla está menos poblada que la inferior. La gota puede nacer sobre el
 rastro de otra gota (lo sobrescribe). La gota nace **solo con la cabeza**;
 su rastro se va formando a medida que avanza.
@@ -330,8 +331,10 @@ En cada tick, después de avanzar y eliminar gotas y antes de crear nuevas,
 se calcula `(alive * TRAIL_MUTATION_DROPS_PCT + 50) / 100`, con aritmética
 entera: redondeo al entero más cercano (mitades hacia arriba). Se selecciona
 ese número de gotas al azar, sin repetir; todas las gotas activas cuentan,
-incluidas las que aún solo tienen cabeza. Con 0-4 gotas y el porcentaje
-inicial no se selecciona ninguna; con 5-14 se selecciona una.
+incluidas las que aún solo tienen cabeza. Con el porcentaje inicial del 20 %,
+con 0 gotas no se selecciona ninguna; con 1-4 se selecciona una; con 5-9
+se seleccionan dos; con 10-14 se seleccionan tres y con 15-19 se seleccionan
+cuatro.
 
 Para cada seleccionada se realiza una prueba independiente con probabilidad
 `TRAIL_MUTATION_CHANCE_PCT / 100`. Si tiene éxito y hay rastro dentro de
@@ -349,8 +352,8 @@ se comprueba si otra gota había sobrescrito esa celda.
 
 | Constante | Valor inicial | Rango |
 |-----------|---------------|-------|
-| `TRAIL_MUTATION_DROPS_PCT` | 15 | 0-100 |
-| `TRAIL_MUTATION_CHANCE_PCT` | 10 | 0-100 |
+| `TRAIL_MUTATION_DROPS_PCT` | 20 | 0-100 |
+| `TRAIL_MUTATION_CHANCE_PCT` | 20 | 0-100 |
 
 Con cualquiera de los porcentajes a cero no se mutan símbolos. La selección
 usa Fisher–Yates parcial simulado con un mapa disperso de los intercambios:
@@ -385,12 +388,12 @@ Para variar la longitud basta con modificar estas constantes, respetando
 
 | Constante | Valor inicial | Significado |
 |-----------|---------------|-------------|
-| `SPEED_MIN_PCT` | 50 | Velocidad mínima de una gota, en % de la máxima |
+| `SPEED_MIN_PCT` | 5 | Velocidad mínima de una gota, en % de la máxima |
 
 Implementación (sin coma flotante, adecuada para un 8088): cada gota tiene
 un acumulador de avance. En cada tick se le suma la velocidad de la gota;
 cuando alcanza 100, se le resta 100 y la gota avanza una fila. Así una gota
-al 50 % avanza una fila cada dos ticks.
+al 5 % suma 5 puntos por tick y avanza una fila cada 20 ticks.
 
 **Desfase inicial:** al crear una gota, su acumulador empieza en un valor
 aleatorio entre 0 y 99. La velocidad de cada gota sigue siendo la suya
@@ -592,11 +595,12 @@ las variables de estado, con un comentario que explique su uso.
 | `symbols` / `symbol_count` | array `const unsigned char` / `int` calculado con `sizeof` | Selección CP437 | 55 símbolos | No |
 | `DENSITY_TOLERANCE_PCT` | constante | ≥ 0 | 10 | No |
 | `SPAWN_MAX_PCT` | constante | ≥ 1 | 10 | No |
-| `SPEED_MIN_PCT` | constante | 1-100 | 50 | No |
+| `SPAWN_ROWS` | constante | 1-`VIDEO_ROWS` | 18 | No |
+| `SPEED_MIN_PCT` | constante | 1-100 | 5 | No |
 | `TRAIL_MIN` | constante | ≥ 1 | 3 | No |
 | `TRAIL_MAX` | constante | ≥ `TRAIL_MIN` | 20 | No |
-| `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 15 | No |
-| `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 10 | No |
+| `TRAIL_MUTATION_DROPS_PCT` | constante | 0-100 | 20 | No |
+| `TRAIL_MUTATION_CHANCE_PCT` | constante | 0-100 | 20 | No |
 | `SHOOTING_STAR_ONE_IN` | constante | ≥ 1 | 500 | No |
 | `SHOOTING_STAR_COLOR` | constante | 0x00-0x0F | 0x0F | No |
 | `CGA_NO_SNOW` | macro de compilación | 0 / 1 | 0 | No |

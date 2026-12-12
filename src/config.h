@@ -14,15 +14,15 @@
 /* Porcentaje máximo de la densidad que puede crearse en un tick. */
 #define SPAWN_MAX_PCT 10
 /* Porcentaje mínimo de velocidad que puede tener una gota nueva. */
-#define SPEED_MIN_PCT 50
+#define SPEED_MIN_PCT 5
 /* Número mínimo de posiciones que ocupa el rastro de una gota. */
 #define TRAIL_MIN 3
 /* Número máximo de posiciones que ocupa el rastro de una gota. */
 #define TRAIL_MAX 20
 /* Porcentaje de gotas activas cuyo rastro puede mutar en un tick. */
-#define TRAIL_MUTATION_DROPS_PCT 15
+#define TRAIL_MUTATION_DROPS_PCT 20
 /* Probabilidad porcentual de cambiar el símbolo elegido al mutar un rastro. */
-#define TRAIL_MUTATION_CHANCE_PCT 10
+#define TRAIL_MUTATION_CHANCE_PCT 20
 /* Atributo CGA inicial de la cabeza de las gotas nuevas. */
 #define HEAD_COLOR 0x0A
 /* Intervalo en segundos entre cambios automaticos del color de nuevas gotas. */
@@ -50,6 +50,6 @@
 /* Número de filas visibles en modo texto CGA. */
 #define VIDEO_ROWS 25
 /* Número de filas superiores desde las que pueden nacer las gotas. */
-#define SPAWN_ROWS 20
+#define SPAWN_ROWS 18
 
 #endif

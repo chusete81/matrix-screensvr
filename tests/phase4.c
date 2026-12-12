@@ -664,8 +664,8 @@ static void test_trail_mutation(void)
     int remaining;
     int saved_symbol_count;
 
-    check(TRAIL_MUTATION_DROPS_PCT == 15 &&
-          TRAIL_MUTATION_CHANCE_PCT == 10,
+    check(TRAIL_MUTATION_DROPS_PCT == 20 &&
+          TRAIL_MUTATION_CHANCE_PCT == 20,
           "configured mutation percentages");
     for (population = 0; population <= MAX_DROPS; ++population) {
         prepare_mutation_drops(population);
@@ -683,10 +683,10 @@ static void test_trail_mutation(void)
               "failed probability leaves trails unchanged");
     }
 
-    prepare_mutation_drops(15);
+    prepare_mutation_drops(10);
     begin_random_script();
     for (index = 0; index < 2; ++index) {
-        expect_random(0, 14 - index, 0);
+        expect_random(0, 9 - index, 0);
         expect_random(1, 100, index == 0 ? 1 : 5);
         expect_mutation(0, 2, 2, 0);
     }
@@ -694,7 +694,7 @@ static void test_trail_mutation(void)
     end_random_script();
     check(pending_write_count == 2 &&
           trail_symbol_at(&drops[0], 2) == symbols[28] &&
-          trail_symbol_at(&drops[14], 2) == symbols[28] &&
+          trail_symbol_at(&drops[9], 2) == symbols[28] &&
           trail_symbol_at(&drops[1], 2) == symbols[0],
           "selection without replacement and inclusive probability bounds");
     drops_draw();
@@ -706,12 +706,12 @@ static void test_trail_mutation(void)
     prepare_mutation_drops(10);
     begin_random_script();
     expect_random(0, 9, 0);
-    expect_random(1, 100, 11);
+    expect_random(1, 100, 21);
     expect_random(0, 8, 0);
     expect_random(1, 100, 100);
     mutate_trails();
     end_random_script();
-    check(pending_write_count == 0, "eleven percent roll does not mutate");
+    check(pending_write_count == 0, "twenty-one percent roll does not mutate");
 
     prepare_mutation_drops(1);
     drops[0].row = 26;

@@ -148,10 +148,12 @@ recompilar. Densidad, frecuencia, color y lluvia pueden cambiarse en ejecución:
 | `TRAIL_COLOR` | `0x02` | Rastro inicial derivado de `HEAD_COLOR`; no configurable por separado |
 | `COLOR_BRIGHT_OFFSET` | `0x08` | Diferencia constante entre atributo de cabeza y rastro |
 | `DENSITY_TOLERANCE_PCT` | 10 | Exceso permitido sobre la densidad (%) |
-| `SPEED_MIN_PCT` | 50 | Velocidad mínima de una gota (% de la máxima) |
+| `SPAWN_MAX_PCT` | 10 | Máximo de altas por tick (% de la densidad, mínimo 1) |
+| `SPAWN_ROWS` | 18 | Filas superiores desde las que pueden nacer gotas |
+| `SPEED_MIN_PCT` | 5 | Velocidad mínima de una gota (% de la máxima) |
 | `TRAIL_MIN` / `TRAIL_MAX` | 3 / 20 | Longitud del rastro (filas, sin la cabeza) |
-| `TRAIL_MUTATION_DROPS_PCT` | 15 | Gotas seleccionadas por tick (%, 0-100) |
-| `TRAIL_MUTATION_CHANCE_PCT` | 10 | Probabilidad de mutación por gota seleccionada (%, 0-100); también con lluvia OFF |
+| `TRAIL_MUTATION_DROPS_PCT` | 20 | Gotas seleccionadas por tick (%, 0-100) |
+| `TRAIL_MUTATION_CHANCE_PCT` | 20 | Probabilidad de mutación por gota seleccionada (%, 0-100); también con lluvia OFF |
 | `SHOOTING_STAR_ONE_IN` | 500 | Frecuencia de aparición: una estrella fugaz de cada 500 gotas |
 | `SHOOTING_STAR_COLOR` | `0x0F` | Color blanco brillante de la cabeza de la estrella fugaz |
 | `CGA_NO_SNOW` | 0 | 1 = esperar al retrazado para evitar "nieve" en CGA real |
