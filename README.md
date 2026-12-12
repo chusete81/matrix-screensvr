@@ -96,8 +96,7 @@ Las cabezas usan colores brillantes y el rastro se calcula restando
 Los controles siguen funcionando en OFF y sus ajustes se conservan al
 volver a ON.
 
-Requisitos detallados en `docs\diseno_tecnico.md` y plan por funcionalidad
-en [`docs/plan2.md`](docs/plan2.md).
+Requisitos detallados en `docs\diseno_tecnico.md`.
 
 ## Validación
 
