@@ -10,7 +10,7 @@ OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.ob
 !ifdef DEBUG
 CFLAGS = -0 -ms -bt=dos -d2 -s -zq
 !else
-CFLAGS = -0 -ms -bt=dos -otexan -s -zq
+CFLAGS = -0 -ms -bt=dos -obehiklnotx -oe=40 -zp1 -s -zq
 !endif
 
 all: $(TARGET)

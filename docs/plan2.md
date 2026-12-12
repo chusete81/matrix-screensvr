@@ -145,7 +145,7 @@ avance, la eliminación natural y el dibujado pendiente. Las pruebas
 incluyen el vaciado de población/pantalla, controles activos en OFF,
 reactivación con ajustes conservados y reinicio del estado.
 Builds limpios optimizado/depuración y las tres suites con `PASS` en
-DOSBox-X. Prueba interactiva y Ctrl+C/Ctrl+Break por separado pendientes;
+DOSBox-X. Ctrl+C/Ctrl+Break validados en hardware real;
 no se da por cerrada la validación completa del plan.
 
 **Dependencia de trabajo:** integrar en el despacho del paso 1 y comprobar

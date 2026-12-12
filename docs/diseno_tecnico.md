@@ -670,7 +670,10 @@ Opciones previstas para `wcc` (a validar al implementar):
 
 - `-0`: solo instrucciones 8086/8088.
 - `-ms`: modelo pequeño C16; el enlazador con `system com` genera el `.COM`.
-- `-otexan` (o equivalentes): optimizar para velocidad.
+- `-obehiklnotx -oe=40`: optimizar para velocidad (`-ox` ampliado con
+  inlining de intrínsecos `-oi`, bucles `-ol`, `-oh` y más inlining `-oe=40`).
+- `-zp1`: sin relleno en estructuras (el bus de 8 bits del 8088 no penaliza
+  accesos desalineados).
 - `-s`: sin comprobación de desbordamiento de pila.
 - `-bt=dos`: destino DOS.
 - `-zq`: salida silenciosa.
@@ -703,9 +706,7 @@ de DOS y DOSBox-X se cerró como está configurado. La captura de la transición
 con DOSBox-X abierto confirmó la pantalla limpia y el cursor visible después
 de salir.
 
-Ctrl+C/Ctrl+Break no se probaron de forma independiente. Las pruebas en
-emulador tampoco confirman rendimiento ni ausencia de nieve en una tarjeta
-CGA real; estos y los casos extremos quedan pendientes.
+Pruebas posteriores en hardware real (8088 + CGA) validaron el programa y\nCtrl+C/Ctrl+Break (salida con pantalla borrada). Limitación observada: con\ncierta densidad y frecuencia la animación se atasca levemente en el 8088.
 
 **Validación de iteración 2, fase 1:** builds limpios optimizado y
 `DEBUG=1`; `wmake test` dio `PASS` en `PHASE4.TXT` y `CONTROLS.TXT` en ambas
@@ -737,8 +738,7 @@ verifica en ambos modos, incluidos `c`/`C`, espacio, otros controles a
 El `.COM` ocupa 4186 bytes optimizado (antes 4084) y 5132 en depuración.
 El mapa optimizado sitúa `DGROUP` en `0x29A2` bytes, dentro del segmento
 de 64 KiB; se mantiene la tabla estática de 220 gotas.
-La validación interactiva completa, Ctrl+C/Ctrl+Break por separado y
-hardware CGA real continúan pendientes.
+Ctrl+C/Ctrl+Break y hardware real se validaron después (ver arriba).
 
 **Validación del restablecimiento:** `CONTROLS` comprueba `r`/`R`, los cuatro
 valores predeterminados, la conservación de gotas/escrituras pendientes y
@@ -799,8 +799,7 @@ de población y OFF sin congelación. Pendientes fuera de esta iteración:
   a crear según la densidad, manteniendo todos los ajustes.
 - Se conservan el sondeo entre ticks, la repetición BIOS, las reglas de
   solapamiento y la limpieza de pantalla, cursor y vectores al salir.
-- Se verifican Ctrl+C/Ctrl+Break por separado en DOSBox-X; CGA físico sigue
-  siendo una validación pendiente, no cubierta por el emulador.
+- Ctrl+C/Ctrl+Break y CGA/8088 físicos validados por el usuario.
 - El código conserva C89, instrucciones 8086/8088, memoria estática y salida
   del build exclusivamente en `target\`.
 

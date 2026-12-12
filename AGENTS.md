@@ -9,8 +9,7 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
 - La especificación completa y vigente está en `docs\diseno_tecnico.md`.
   Léela antes de cambiar código y mantenla actualizada con cada decisión.
 - Fase actual: fase 6 completada; animación integrada y validada en DOSBox-X.
-  La salida deja pantalla limpia y cursor visible; Ctrl+C/Ctrl+Break y CGA
-  físico todavía no se han validado.
+  La salida deja pantalla limpia y cursor visible; Ctrl+C/Ctrl+Break y\n  hardware CGA/8088 real validados por el usuario (salida limpia).
 - Iteración 2: controles de densidad, frecuencia, color y lluvia ON/OFF
   implementados; arriba/abajo ajustan la densidad con
   saturación (1-200, paso 5) y `+` / `-` la frecuencia (1-18 Hz, paso 1),
@@ -65,5 +64,5 @@ velocidad. Enlace con `wlink system com`.
 - Validado: builds normal/depuración, limpieza, pruebas lógicas (`PASS`),
   lluvia visible, salida con tecla normal, pantalla limpia/cursor visible y
   cierre de DOSBox-X.
-- Ctrl+C/Ctrl+Break y CGA físico siguen sin probarse.
+- Validado por el usuario en hardware real (8088 + CGA): funcionamiento y\n  salida limpia con Ctrl+C/Ctrl+Break. Con cierta densidad/frecuencia la\n  animación se atasca levemente en el 8088 real.
 - Para pruebas automatizadas puede usarse el agente `dosbox-x-tester`.

@@ -87,7 +87,7 @@ un stub `iret` 8086 (`kbdstub.asm`): así se evita una relocación de segmento
 que el formato `.COM` no puede aplicar. En DOSBox-X se verificó que el
 programa espera una tecla, sale al pulsar una tecla normal y retorna al
 prompt con la pantalla limpia y el cursor visible. Ctrl+C y Ctrl+Break están
-implementados, pero no se probaron de forma independiente.
+implementados y validados después en hardware real.
 
 **Evaluación de fases posteriores:** la fase 4 puede empezar sin cambios.
 La fase 5 debe reemplazar el sondeo de prueba por el bucle de dibujo/actualización
@@ -166,8 +166,7 @@ limpieza y `wmake test` (resultado `PASS`) se verificaron. `wmake run`
 mostró la lluvia y confirmó salida con tecla normal, retorno al intérprete de
 DOS y cierre de DOSBox-X. La captura del prompt fue demasiado breve para
 confirmarlo inicialmente; una segunda ejecución con DOSBox-X abierto confirmó
-pantalla limpia y cursor visible. Ctrl+C/Ctrl+Break y hardware CGA real no se
-validaron y quedan como limitaciones conocidas.
+pantalla limpia y cursor visible. Ctrl+C/Ctrl+Break y el hardware CGA/8088 real se validaron\nposteriormente con éxito.
 
 ## Dependencias entre fases
 

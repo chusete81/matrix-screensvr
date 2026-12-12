@@ -100,8 +100,7 @@ en [`docs/plan2.md`](docs/plan2.md).
 Se verificaron los builds optimizado y de depuración, `wmake clean`, las
 pruebas lógicas (`PASS`) y `wmake run`: la lluvia se ve, una tecla normal
 devuelve el control al intérprete de DOS, la pantalla queda limpia con el
-cursor visible y DOSBox-X se cierra. Ctrl+C/Ctrl+Break no se probaron por
-separado y no se ha validado en hardware CGA real.
+cursor visible y DOSBox-X se cierra. El usuario ha validado después el programa en hardware real (8088 + CGA),\nincluidos Ctrl+C y Ctrl+Break, con salida limpia (pantalla borrada). Con\ncierta densidad y frecuencia la animación se atasca levemente en el 8088.
 
 La fase 1 de la iteración 2 tiene builds limpios optimizado y de depuración
 y pruebas lógicas de gotas y despacho de controles con `PASS` en DOSBox-X.
