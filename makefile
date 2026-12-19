@@ -1,5 +1,7 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
+SS_TARGET = $(TARGET_DIR)\MATRIXSS.COM
+SS_OBJECTS = $(TARGET_DIR)\ssmain.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj
 COPY_DIRS = "E:\DosBoxData\C" "E:\RetroComp\FTP server"
 PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
@@ -19,7 +21,7 @@ BUILD_FLAGS =
 !endif
 
 all: prepare .SYMBOLIC
-	wmake $(BUILD_FLAGS) $(TARGET)
+	wmake $(BUILD_FLAGS) $(TARGET) $(SS_TARGET)
 
 prepare: .SYMBOLIC
 	wmake clean
@@ -27,6 +29,28 @@ prepare: .SYMBOLIC
 $(TARGET): $(OBJECTS)
 	wlink system com name $(TARGET) file {$(OBJECTS)} option quiet,map=$(TARGET_DIR)\MATRIX.MAP
 	@cmd /c "for %d in ($(COPY_DIRS)) do @if exist "%~d\." (copy /y "$(TARGET)" "%~d\MATRIX.COM" > nul || exit /b 1)"
+
+$(SS_TARGET): $(SS_OBJECTS)
+	wlink system com name $(SS_TARGET) file {$(SS_OBJECTS)} option quiet,map=$(TARGET_DIR)\MATRIXSS.MAP
+	@cmd /c "for %d in ($(COPY_DIRS)) do @if exist "%~d\." (copy /y "$(SS_TARGET)" "%~d\MATRIXSS.COM" > nul || exit /b 1)"
+
+$(TARGET_DIR)\ssmain.obj: $(TARGET_DIR) src\ssmain.c src\ssconf.h src\ssrun.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=ssmain.obj ..\src\ssmain.c
+
+$(TARGET_DIR)\ssrun.obj: $(TARGET_DIR) src\ssrun.c src\ssrun.h src\ssconf.h
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=ssrun.obj ..\src\ssrun.c
+
+$(TARGET_DIR)\ssstub.obj: $(TARGET_DIR) src\ssstub.asm
+	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=ssstub.obj ..\src\ssstub.asm
+
+$(TARGET_DIR)\sschain.obj: $(TARGET_DIR) tests\sschain.c
+	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=sschain.obj ..\tests\sschain.c
+
+$(TARGET_DIR)\ssprobe.obj: $(TARGET_DIR) tests\ssprobe.asm
+	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=ssprobe.obj ..\tests\ssprobe.asm
+
+$(TARGET_DIR)\SSCHAIN.COM: $(TARGET_DIR)\sschain.obj $(TARGET_DIR)\ssprobe.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj
+	wlink system com name $(TARGET_DIR)\SSCHAIN.COM file {$(TARGET_DIR)\sschain.obj $(TARGET_DIR)\ssprobe.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj} option quiet
 
 $(TARGET_DIR):
 	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)
@@ -105,16 +129,20 @@ run: all .SYMBOLIC
 test: prepare .SYMBOLIC
 	wmake $(BUILD_FLAGS) check
 
-check: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) $(SOUND_TEST) .SYMBOLIC
+check: $(PHASE4_TEST) $(CONTROLS_TEST) $(TIMER_TEST) $(SOUND_TEST) $(TARGET) $(SS_TARGET) $(TARGET_DIR)\SSCHAIN.COM .SYMBOLIC
 	@if exist $(TARGET_DIR)\PHASE4.TXT del $(TARGET_DIR)\PHASE4.TXT
 	@if exist $(TARGET_DIR)\CONTROLS.TXT del $(TARGET_DIR)\CONTROLS.TXT
 	@if exist $(TARGET_DIR)\TIMERTST.TXT del $(TARGET_DIR)\TIMERTST.TXT
 	@if exist $(TARGET_DIR)\SOUNDTST.TXT del $(TARGET_DIR)\SOUNDTST.TXT
-	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "config -set cpu cycles=max" -c "PHASE4.COM" -c "config -set cpu cycles=fixed 240" -c "CONTROLS.COM" -c "TIMERTST.COM" -c "SOUNDTST.COM"
+	@if exist $(TARGET_DIR)\SSCHAIN.TXT del $(TARGET_DIR)\SSCHAIN.TXT
+	@if exist $(TARGET_DIR)\SSLIFE.TXT del $(TARGET_DIR)\SSLIFE.TXT
+	"C:\DOSBox-X\dosbox-x.exe" -conf dosbox.conf -exit -c "mount c ." -c "c:" -c "cd target" -c "config -set cpu cycles=max" -c "PHASE4.COM" -c "config -set cpu cycles=fixed 240" -c "CONTROLS.COM" -c "TIMERTST.COM" -c "SOUNDTST.COM" -c "SSCHAIN.COM" -c "SSCHAIN.COM -l"
 	@findstr /x "PASS" $(TARGET_DIR)\PHASE4.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\CONTROLS.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\TIMERTST.TXT > nul
 	@findstr /x "PASS" $(TARGET_DIR)\SOUNDTST.TXT > nul
+	@findstr /x "PASS" $(TARGET_DIR)\SSCHAIN.TXT > nul
+	@findstr /x "PASS" $(TARGET_DIR)\SSLIFE.TXT > nul
 
 clean: .SYMBOLIC
 	@if exist $(TARGET_DIR) rmdir /s /q $(TARGET_DIR)

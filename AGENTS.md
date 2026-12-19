@@ -26,6 +26,10 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   validado en DOSBox-X; pendiente de prueba en el 8088 real. Punto 4
   (tabla de filas y escritura de celda de 16 bits en `video_put`) medido con
   `wmake bench`: 69 → 57 ticks; pendiente de prueba en el 8088 real.
+- Cargador TSR `MATRIXSS.COM` (`docs\tsr_loader.md`): `Ctrl+Alt+F10` lanza
+  MATRIX desde el prompt de MS-DOS 6.22 + Enhanced DOSKEY 2.8; certificado
+  en 8088/CGA real. `MATRIXSS -d` muestra diagnóstico de lectores, `EXEC` y
+  cadena MCB.
 
 ## Convenciones
 

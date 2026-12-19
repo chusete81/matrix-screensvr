@@ -8,6 +8,7 @@
 | Toolchain | Open Watcom 1.9 (`wcc`, `wlink`, `wmake`), ejecutable `.COM` |
 | Estado | Fase 6 completada; compilación, pruebas lógicas y lluvia validadas en DOSBox-X |
 | Propósito del doc. | Definición de requisitos y decisiones pendientes |
+| Cargador TSR | Diseño complementario en `docs\tsr_loader.md`; diagnóstico con `MATRIXSS -d`; activación `Ctrl+Alt+F10` certificada en hardware real |
 
 **Iteración 2:** controles de densidad con arriba/abajo, frecuencia con
 `+` / `-`, color de nuevas gotas con `c` / `C`, lluvia ON/OFF con espacio
