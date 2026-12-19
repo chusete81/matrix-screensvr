@@ -162,10 +162,12 @@ int main(int argc, char *argv[])
         fprintf(results, "FAIL: encadenamiento de lectura DOS\n");
         ++failures;
     }
+#if SS_DIAG
     if (!ss_snapshot_test()) {
         fprintf(results, "FAIL: instantanea de llamadas o segmentos\n");
         ++failures;
     }
+#endif
     if (!ss_reader_test(0x4400) || !ss_reader_test(0x3F00) ||
         !ss_reader_test(0x0100) || !ss_reader_test(0x0700) ||
         !ss_reader_test(0x0800) || !ss_reader_test(0x0600)) {

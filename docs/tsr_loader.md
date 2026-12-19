@@ -22,8 +22,9 @@ El intento anterior con captación de teclado y lanzamiento desde `INT 28h`
 no está validado y no debe usarse en hardware.
 Los servicios ajenos se encadenan mediante un salto lejano con prefijo
 `CS`, sin alterar registros, segmentos ni banderas. El código y los datos
-del manejador residen juntos en `_TEXT`; el tamaño retenido se calcula
-redondeando su etiqueta final a párrafos, sin constantes de tamaño.
+del manejador residen juntos en `_TEXT`, entre `ss_resident_start`
+(`ssbeg.asm`) y `ss_resident_end`; al instalar se reubican sobre el PSP
+(ver «Memoria residente»).
 
 Debe convivir con DOSKEY mejorado y PMINIT de PicoMem: no se exige
 retirarlos para instalar MATRIXSS. Si otro TSR captura después uno de sus vectores,
@@ -43,6 +44,11 @@ Esto no certifica aún DOSKEY mejorado ni PMINIT reales.
 
 ### Diagnóstico de lectores de entrada
 
+La traza de lectores y la cadena de MCB solo se incluyen en el residente
+al compilar con `wmake SSDIAG=1` (macro `SS_DIAG`, unos 1,8 KB más). En
+la compilación por defecto, `-d` informa de que no hay traza y muestra
+solo el estado de activación y la etapa (servicios 6 y 7).
+
 La opción provisional `-d` imprime una instantánea de las últimas 64
 llamadas observadas: `INT 21h/AH=01h`, `AH=07h`, `AH=08h`,
 `AH=06h` con `DL=FFh`, `AH=0Ah`, `AH=0Ch` y lectura `AH=3Fh`
@@ -61,7 +67,8 @@ El historial es circular y el contador vuelve a cero tras 65535;
 `-d` imprime las filas de más antigua a más reciente. El PSP padre que
 se muestra pertenece a la instancia que consulta, no a cada evento.
 Consultar no borra el historial. `-d` sin residente informa y no instala;
-si encuentra la versión anterior sin diagnóstico, pide descargarla.
+si el residente no ofrece la traza (compilación sin `SSDIAG` o versión
+anterior), lo indica y muestra el resto del estado disponible.
 La instantánea ampliada usa el servicio multiplexado 4, con respuesta
 `AX=FF55h`. El servicio antiguo 2 ya no copia datos: una instancia
 transitoria anterior, con buffer para 16 entradas, no puede recibir
@@ -175,7 +182,8 @@ bloques (`48h` con `FFFFh`) y, solo si el MCB vuelve a tener el tamaño
 original, se devuelve a COMMAND; si no, se informa el error propio `83`.
 Durante `EXEC` se fuerza la estrategia de asignación 0 y luego se restaura.
 `MATRIXSS -d` muestra etapa, paso de la guardia, mayor bloque libre antes
-y después de `EXEC` y la cadena de MCB (servicios `2Fh` 7-10).
+y después de `EXEC` (servicio `2Fh` 7) y, con `SSDIAG=1`, la cadena de
+MCB (servicios 8-10).
 
 Resultado real: `EXEC: 0`; el usuario validó `MEM /D` tras salir, las
 cuatro salidas, línea a medio escribir, `PAUSE`/`COPY CON` sin lanzamiento,
@@ -184,7 +192,8 @@ BAT y redirecciones. `SS_LAUNCH_ENABLED` pasa a `1`.
 Se corrigió además la retención del entorno de instalación: se comprueba
 su propietario, se libera antes de quedarse residente y se pone a cero
 PSP:2Ch. También se cierran los handles estándar que los observadores
-no utilizan. Los errores previos a `KEEP` restauran ambos vectores.
+no utilizan. Los vectores solo se instalan en el último paso, tras copiar
+el bloque residente, por lo que un error previo no deja ninguno cambiado.
 La prueba `SSCHAIN -l` realiza cinco ciclos de instalación/descarga y
 compara el mayor bloque convencional libre tras cada uno; ha terminado
 con `PASS` en DOSBox-X. El final TSR puede devolver el estado DOS `0300h`
@@ -256,9 +265,39 @@ de esa misma pulsación no debe hacer que termine nada más arrancar.
 La parte transitoria podrá usar C89; las entradas de interrupción, el
 cambio de pila y la salida de descarga necesitarán rutinas 8086/8088.
 El mapa del enlace deberá demostrar qué queda dentro del bloque y que
-ninguna ruta residente llama a código que ya se liberó. Se medirá el coste
-en memoria convencional, incluidos los 4.000 bytes de la copia de vídeo
-si el buffer se mantiene residente.
+ninguna ruta residente llama a código que ya se liberó.
+
+### Memoria residente
+
+Antes se retenía todo desde el PSP hasta `ss_resident_end` (unos
+15,7 KB), incluidos el arranque de C, `ssmain.c`, una copia de pantalla de
+4.000 bytes, una pila de 3 KB y la traza. Ahora se retienen 4.448 bytes
+(278 párrafos) en la compilación por defecto y unos 6,3 KB con `SSDIAG=1`:
+
+- **Reubicación.** El enlace ordena `ssmain`, `ssbeg`, `ssrun` y `ssstub`.
+  `ss_go_resident()` (fuera del bloque) copia
+  `[ss_resident_start & FFF0h, ss_resident_end)` sobre `PSP:0100h` y usa
+  `CS = PSP + 10h - inicio/16`, de modo que todos los desplazamientos
+  del bloque se conservan. Con interrupciones inhibidas instala
+  `INT 2Fh`, `21h` y `16h` con ese segmento y termina con
+  `INT 21h/AX=3100h`. El código residente no llama a la biblioteca ni a
+  `ssmain.c`; `ssrun.c` no tiene datos fuera de `_TEXT`.
+- **PSP y segmento de código separados.** `ss_run_state.psp` guarda el PSP
+  real, usado para seleccionar el proceso, la DTA (`PSP:80h`), la tabla
+  de handles y los FCB de `EXEC`. La detección (servicio 0) devuelve en
+  `DX` el segmento de los manejadores y en `BX` el PSP que libera `-u`.
+- **Pantalla temporal.** Las 2.000 celdas se copian en un bloque DOS de
+  250 párrafos reservado con primer ajuste **después** de la guardia (para
+  no ocupar la parte transitoria de COMMAND) y propiedad del PSP de
+  MATRIXSS. Se restaura y libera justo tras `EXEC`, antes de la fusión
+  que comprueba el MCB de COMMAND. Si no hay memoria, no se lanza MATRIX
+  y se informa del error DOS 8 sin tocar la pantalla.
+- **Pila privada** de 1.024 bytes (`SS_STACK_BYTES` en `ssstub.asm`).
+- **Diagnóstico opcional** con `SSDIAG=1` (ver arriba).
+
+Los desplazamientos de `struct ss_run_state` usados en ensamblador están
+definidos como `ST_*` en `ssstub.asm` y se comprueban con `offsetof` en
+`ssrun.c`.
 
 ### Detección del prompt y teclado
 

@@ -20,9 +20,8 @@ extern void ss_set_old_16_off(unsigned int offset);
 extern void ss_set_old_16_seg(unsigned int segment);
 extern unsigned int ss_resident_paragraphs(void);
 #pragma aux ss_resident_paragraphs modify [ax cx dx]
-extern void __interrupt __far ss2f_interrupt(void);
-extern void __interrupt __far ss21_interrupt(void);
-extern void __interrupt __far ss16_interrupt(void);
+extern void ss_go_resident(unsigned int paragraphs);
+#pragma aux ss_go_resident aborts parm [ax]
 
 struct ss_trace_record {
     unsigned int sequence;
@@ -137,23 +136,28 @@ static int print_diagnostics(void)
     }
     query_service(4, &registers);
     if (registers.x.ax != 0xFF55) {
-        fprintf(stderr, "\nEl residente no admite -d. Descargue la version anterior con -u.\n");
-        return 1;
+        printf("\nResidente sin traza de lectores (compilar con wmake SSDIAG=1).\n");
+        count = 0;
+        head = 0;
+        total = 0;
+    } else {
+        count = registers.x.bx;
+        head = registers.x.cx;
+        total = registers.x.dx;
     }
-    count = registers.x.bx;
-    head = registers.x.cx;
-    total = registers.x.dx;
     if (count > SS_TRACE_ENTRIES || head >= sizeof(trace_snapshot) ||
         head % sizeof(struct ss_trace_record) != 0) {
         fprintf(stderr, "\nLa instantanea del residente no es valida.\n");
         return 1;
     }
 
-    printf("\nDiagnostico MATRIXSS: %u registros, contador %u (modulo 65536).\n",
-           count, total);
-    printf("PSP padre de esta consulta: %04X\n",
-           *(unsigned int far *)MK_FP(get_cs_segment(), 0x16));
-    printf("Seq   AX   Llamador    Buffer      BX   CX   Flags\n");
+    if (registers.x.ax == 0xFF55) {
+        printf("\nDiagnostico MATRIXSS: %u registros, contador %u (modulo 65536).\n",
+               count, total);
+        printf("PSP padre de esta consulta: %04X\n",
+               *(unsigned int far *)MK_FP(get_cs_segment(), 0x16));
+        printf("Seq   AX   Llamador    Buffer      BX   CX   Flags\n");
+    }
     position = count == SS_TRACE_ENTRIES ?
                head / sizeof(struct ss_trace_record) : 0;
     for (index = 0; index < count; ++index) {
@@ -365,7 +369,6 @@ static int close_default_handles(void)
 
 static unsigned int install_resident(void)
 {
-    void (__interrupt __far *handler)(void);
     void (__interrupt __far *previous)(void);
     void (__interrupt __far *previous_21)(void);
     void (__interrupt __far *previous_16)(void);
@@ -408,6 +411,7 @@ static unsigned int install_resident(void)
     if (!release_environment()) {
         return 1;
     }
+    ss_run_state.psp = segment;
     previous = _dos_getvect(0x2F);
     previous_21 = _dos_getvect(0x21);
     previous_16 = _dos_getvect(0x16);
@@ -420,15 +424,6 @@ static unsigned int install_resident(void)
     ss_set_old_16_off(FP_OFF(previous_16));
     ss_set_old_16_seg(FP_SEG(previous_16));
 
-    handler = (void (__interrupt __far *)(void))
-              MK_FP(segment,
-                    FP_OFF((void __near *)ss2f_interrupt));
-    _dos_setvect(0x21, (void (__interrupt __far *)(void))
-                 MK_FP(segment, FP_OFF((void __near *)ss21_interrupt)));
-    _dos_setvect(0x2F, handler);
-    _dos_setvect(0x16, (void (__interrupt __far *)(void))
-                 MK_FP(segment, FP_OFF((void __near *)ss16_interrupt)));
-
     size = ss_resident_paragraphs();
     printf("\nMATRIXSS residente instalado.\n");
     printf("Activacion %s para este perfil: %s\n",
@@ -437,22 +432,17 @@ static unsigned int install_resident(void)
     printf("Perfil: MS-DOS 6.22, COMMAND principal y Enhanced DOSKEY 2.8.\n");
     printf("Protector: %s\n", matrix_path);
     printf("Diagnostico de entrada disponible con MATRIXSS -d.\n");
-    printf("Memoria retenida estimada: %u parrafos (%u bytes).\n",
+    printf("Memoria retenida: %u parrafos (%u bytes).\n",
            size, size * 16U);
     if (fflush(stdout) != 0) {
         fprintf(stderr, "\nNo se pudo escribir el informe de instalacion de MATRIXSS.\n");
-        _dos_setvect(0x21, previous_21);
-        _dos_setvect(0x2F, previous);
-        _dos_setvect(0x16, previous_16);
         return 1;
     }
     if (!close_default_handles()) {
-        _dos_setvect(0x21, previous_21);
-        _dos_setvect(0x2F, previous);
-        _dos_setvect(0x16, previous_16);
         return 1;
     }
-    _dos_keep(0, size);
+    /* Los vectores se instalan tras copiar el bloque residente. */
+    ss_go_resident(size);
     return 0;
 }
 

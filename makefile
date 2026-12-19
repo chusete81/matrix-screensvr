@@ -1,7 +1,7 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
 SS_TARGET = $(TARGET_DIR)\MATRIXSS.COM
-SS_OBJECTS = $(TARGET_DIR)\ssmain.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj
+SS_OBJECTS = $(TARGET_DIR)\ssmain.obj $(TARGET_DIR)\ssbeg.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj
 COPY_DIRS = "E:\DosBoxData\C" "E:\RetroComp\FTP server"
 PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
@@ -20,6 +20,13 @@ CFLAGS = -0 -ms -bt=dos -obehiklnotx -oe=40 -zp1 -s -zq
 BUILD_FLAGS =
 !endif
 
+!ifdef SSDIAG
+SS_DEFS = -dSS_DIAG=1
+BUILD_FLAGS = $(BUILD_FLAGS) SSDIAG=$(SSDIAG)
+!else
+SS_DEFS =
+!endif
+
 all: prepare .SYMBOLIC
 	wmake $(BUILD_FLAGS) $(TARGET) $(SS_TARGET)
 
@@ -35,22 +42,25 @@ $(SS_TARGET): $(SS_OBJECTS)
 	@cmd /c "for %d in ($(COPY_DIRS)) do @if exist "%~d\." (copy /y "$(SS_TARGET)" "%~d\MATRIXSS.COM" > nul || exit /b 1)"
 
 $(TARGET_DIR)\ssmain.obj: $(TARGET_DIR) src\ssmain.c src\ssconf.h src\ssrun.h
-	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=ssmain.obj ..\src\ssmain.c
+	cd $(TARGET_DIR) && wcc $(CFLAGS) $(SS_DEFS) -fo=ssmain.obj ..\src\ssmain.c
 
 $(TARGET_DIR)\ssrun.obj: $(TARGET_DIR) src\ssrun.c src\ssrun.h src\ssconf.h
-	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=ssrun.obj ..\src\ssrun.c
+	cd $(TARGET_DIR) && wcc $(CFLAGS) $(SS_DEFS) -fo=ssrun.obj ..\src\ssrun.c
+
+$(TARGET_DIR)\ssbeg.obj: $(TARGET_DIR) src\ssbeg.asm
+	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=ssbeg.obj ..\src\ssbeg.asm
 
 $(TARGET_DIR)\ssstub.obj: $(TARGET_DIR) src\ssstub.asm
-	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=ssstub.obj ..\src\ssstub.asm
+	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq $(SS_DEFS) -fo=ssstub.obj ..\src\ssstub.asm
 
 $(TARGET_DIR)\sschain.obj: $(TARGET_DIR) tests\sschain.c
-	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=sschain.obj ..\tests\sschain.c
+	cd $(TARGET_DIR) && wcc $(CFLAGS) $(SS_DEFS) -fo=sschain.obj ..\tests\sschain.c
 
 $(TARGET_DIR)\ssprobe.obj: $(TARGET_DIR) tests\ssprobe.asm
 	cd $(TARGET_DIR) && wasm -0 -ms -bt=dos -zq -fo=ssprobe.obj ..\tests\ssprobe.asm
 
-$(TARGET_DIR)\SSCHAIN.COM: $(TARGET_DIR)\sschain.obj $(TARGET_DIR)\ssprobe.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj
-	wlink system com name $(TARGET_DIR)\SSCHAIN.COM file {$(TARGET_DIR)\sschain.obj $(TARGET_DIR)\ssprobe.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj} option quiet
+$(TARGET_DIR)\SSCHAIN.COM: $(TARGET_DIR)\sschain.obj $(TARGET_DIR)\ssprobe.obj $(TARGET_DIR)\ssbeg.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj
+	wlink system com name $(TARGET_DIR)\SSCHAIN.COM file {$(TARGET_DIR)\sschain.obj $(TARGET_DIR)\ssprobe.obj $(TARGET_DIR)\ssbeg.obj $(TARGET_DIR)\ssrun.obj $(TARGET_DIR)\ssstub.obj} option quiet
 
 $(TARGET_DIR):
 	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)

@@ -27,11 +27,16 @@ struct ss_run_state {
     char path[128];
     unsigned char tail[2];
     unsigned int exec_block[7];
-    unsigned int video[2000];
+    unsigned int psp;
+    unsigned int screen_seg;
+    unsigned int reown_mcb;
+    unsigned int reown_owner;
+    unsigned int reown_size;
     unsigned int stage;
     unsigned int step;
     unsigned int guard_size;
     unsigned int guard_free;
+#if SS_DIAG
     unsigned int probe;
     unsigned int walk_max;
     unsigned int walk_seg;
@@ -41,9 +46,7 @@ struct ss_run_state {
     unsigned int last_size;
     unsigned int next_sig;
     unsigned int chain[72];
-    unsigned int reown_mcb;
-    unsigned int reown_owner;
-    unsigned int reown_size;
+#endif
 };
 
 extern struct ss_run_state ss_run_state;

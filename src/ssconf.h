@@ -7,6 +7,14 @@
 #define SS_MULT_DX 0x5353
 #define SS_INTERFACE_VERSION 3
 
+/*
+ * Diagnostico residente ampliado (traza de lectores y cadena MCB de -d).
+ * 0 por defecto para ahorrar memoria; se activa con wmake SSDIAG=1.
+ */
+#ifndef SS_DIAG
+#define SS_DIAG 0
+#endif
+
 /* Instantanea de las ultimas lecturas observadas, sin texto del usuario. */
 #define SS_TRACE_ENTRIES 64
 

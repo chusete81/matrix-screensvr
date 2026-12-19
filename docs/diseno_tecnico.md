@@ -809,6 +809,10 @@ impide las copias y un error de copia hace fallar el build.
 Variante de depuración: `wmake DEBUG=1` compila sin optimizar y con
 información de depuración (`-d2`), manteniendo el resto de opciones.
 
+`wmake SSDIAG=1` incluye en `MATRIXSS.COM` la traza de lectores y la
+cadena de MCB de `MATRIXSS -d` (unos 1,8 KB residentes más; ver
+`docs\tsr_loader.md`). Se propaga a `test` y puede combinarse con `DEBUG`.
+
 Opciones previstas para `wcc` (a validar al implementar):
 
 - `-0`: solo instrucciones 8086/8088.
