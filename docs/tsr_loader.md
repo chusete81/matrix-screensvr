@@ -271,8 +271,8 @@ ninguna ruta residente llama a código que ya se liberó.
 
 Antes se retenía todo desde el PSP hasta `ss_resident_end` (unos
 15,7 KB), incluidos el arranque de C, `ssmain.c`, una copia de pantalla de
-4.000 bytes, una pila de 3 KB y la traza. Ahora se retienen 4.448 bytes
-(278 párrafos) en la compilación por defecto y unos 6,3 KB con `SSDIAG=1`:
+4.000 bytes, una pila de 3 KB y la traza. Ahora se retienen 4.304 bytes
+(269 párrafos) en la compilación por defecto y 6.144 con `SSDIAG=1`:
 
 - **Reubicación.** El enlace ordena `ssmain`, `ssbeg`, `ssrun` y `ssstub`.
   `ss_go_resident()` (fuera del bloque) copia
@@ -286,12 +286,14 @@ Antes se retenía todo desde el PSP hasta `ss_resident_end` (unos
   real, usado para seleccionar el proceso, la DTA (`PSP:80h`), la tabla
   de handles y los FCB de `EXEC`. La detección (servicio 0) devuelve en
   `DX` el segmento de los manejadores y en `BX` el PSP que libera `-u`.
-- **Pantalla temporal.** Las 2.000 celdas se copian en un bloque DOS de
-  250 párrafos reservado con primer ajuste **después** de la guardia (para
-  no ocupar la parte transitoria de COMMAND) y propiedad del PSP de
-  MATRIXSS. Se restaura y libera justo tras `EXEC`, antes de la fusión
-  que comprueba el MCB de COMMAND. Si no hay memoria, no se lanza MATRIX
-  y se informa del error DOS 8 sin tocar la pantalla.
+- **Sin copia de pantalla.** Por decisión del usuario no se conserva el
+  contenido: al volver de un `EXEC` correcto se fija el modo 03h
+  (pantalla vacía) y se restauran la forma y la posición del cursor, de
+  modo que DOSKEY sigue editando la línea pendiente en la misma columna
+  aunque no se vea. Si `EXEC` falla, la pantalla no se toca.
+- **INT 24h.** Se restaura el vector original al terminar la activación;
+  antes quedaba apuntando al manejador residente (y, tras `-u`, a memoria
+  liberada).
 - **Pila privada** de 1.024 bytes (`SS_STACK_BYTES` en `ssstub.asm`).
 - **Diagnóstico opcional** con `SSDIAG=1` (ver arriba).
 
@@ -341,13 +343,12 @@ o al cerrar la ventana; nunca pasa a la siguiente.
   pila a los que volverá `COMMAND.COM`: su parte transitoria puede
   ocupar memoria que DOS considera disponible. **Si no se demuestra un
   punto seguro, no se habilita el lanzamiento en ese perfil.**
-- Antes del primer cambio de vídeo se guardan las 2.000 celdas visibles
-  (carácter y atributo), la posición y forma del cursor y la página
-  activa. Al volver, el cargador recompone el modo admitido y restaura
-  esa imagen y el cursor. El editor de línea de DOS debe conservar su
-  propio estado: copiar la pantalla no recupera por sí solo un comando
-  a medio escribir. Se comprobará que se puede continuar editando y
-  ejecutar exactamente la línea que el usuario confirme.
+- Antes del primer cambio de vídeo se guardan la posición y forma del
+  cursor. El contenido de la pantalla no se conserva (decisión del
+  usuario para ahorrar memoria): al volver se recompone el modo admitido,
+  que la deja vacía, y se restaura el cursor. El editor de línea de DOS
+  conserva su propio estado: se puede continuar editando y ejecutar la
+  línea pendiente, aunque no se vea.
 - Durante la activación y la vuelta se bloquea una segunda solicitud.
   La salida de MATRIX, incluida la salida gradual, devuelve al residente
   a espera tras restaurar el contexto. Se comprobarán también Esc,

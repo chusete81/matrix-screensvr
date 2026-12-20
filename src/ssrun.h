@@ -28,7 +28,6 @@ struct ss_run_state {
     unsigned char tail[2];
     unsigned int exec_block[7];
     unsigned int psp;
-    unsigned int screen_seg;
     unsigned int reown_mcb;
     unsigned int reown_owner;
     unsigned int reown_size;

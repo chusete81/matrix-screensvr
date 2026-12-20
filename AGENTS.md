@@ -28,8 +28,8 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   `wmake bench`: 69 → 57 ticks; pendiente de prueba en el 8088 real.
 - Cargador TSR `MATRIXSS.COM` (`docs\tsr_loader.md`): `Ctrl+Alt+F10` lanza
   MATRIX desde el prompt de MS-DOS 6.22 + Enhanced DOSKEY 2.8; certificado
-  en 8088/CGA real. Residente reducido de ~15,7 KB a 4.448 bytes (bloque
-  reubicado sobre el PSP, pantalla en memoria DOS temporal, pila de 1 KB);
+  en 8088/CGA real. Residente reducido de ~15,7 KB a 4.304 bytes (bloque
+  reubicado sobre el PSP, sin copia de pantalla, pila de 1 KB);
   pendiente de prueba en el 8088 real. `MATRIXSS -d` muestra estado y etapa;
   la traza de lectores y la cadena MCB requieren `wmake SSDIAG=1`.
 

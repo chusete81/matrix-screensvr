@@ -11,22 +11,19 @@ typedef char ss_offset_check[
     offsetof(struct ss_run_state, launches) == 22 &&
     offsetof(struct ss_run_state, old_sp) == 32 &&
     offsetof(struct ss_run_state, exec_error) == 36 &&
-    offsetof(struct ss_run_state, reown_mcb) == 192 &&
-    offsetof(struct ss_run_state, reown_size) == 196 &&
-    offsetof(struct ss_run_state, stage) == 198 &&
-    offsetof(struct ss_run_state, guard_free) == 204 ? 1 : -1];
+    offsetof(struct ss_run_state, reown_mcb) == 190 &&
+    offsetof(struct ss_run_state, reown_size) == 194 &&
+    offsetof(struct ss_run_state, stage) == 196 &&
+    offsetof(struct ss_run_state, guard_free) == 202 ? 1 : -1];
 #if SS_DIAG
 typedef char ss_diag_offset_check[
-    offsetof(struct ss_run_state, probe) == 206 &&
-    offsetof(struct ss_run_state, last_seg) == 214 &&
-    offsetof(struct ss_run_state, chain) == 222 &&
-    sizeof(struct ss_run_state) == 366 ? 1 : -1];
+    offsetof(struct ss_run_state, probe) == 204 &&
+    offsetof(struct ss_run_state, last_seg) == 212 &&
+    offsetof(struct ss_run_state, chain) == 220 &&
+    sizeof(struct ss_run_state) == 364 ? 1 : -1];
 #else
-typedef char ss_state_size_check[sizeof(struct ss_run_state) == 206 ? 1 : -1];
+typedef char ss_state_size_check[sizeof(struct ss_run_state) == 204 ? 1 : -1];
 #endif
-
-/* Copia de las 2.000 celdas de texto, en memoria DOS solo durante EXEC. */
-#define SS_SCREEN_PARAGRAPHS 250
 
 extern unsigned int ss_exec(unsigned int path, unsigned int parameters);
 #pragma aux ss_exec parm [dx] [bx] value [ax] modify [ax bx cx dx si di]
@@ -368,19 +365,6 @@ static unsigned int ss_guard(void)
     return 7;
 }
 
-static void ss_screen_save(void)
-{
-    unsigned int index;
-    unsigned int far *video;
-    unsigned int far *copy;
-
-    video = (unsigned int far *)MK_FP(0xB800, 0);
-    copy = (unsigned int far *)MK_FP(ss_run_state.screen_seg, 0);
-    for (index = 0; index < 2000; ++index) {
-        copy[index] = video[index];
-    }
-}
-
 static unsigned int ss_stack_safe(void)
 {
     unsigned int mcb;
@@ -441,18 +425,10 @@ static void ss_release_handles(void)
     }
 }
 
+/* La pantalla no se conserva: solo modo, forma y posicion del cursor. */
 static void ss_screen_restore(void)
 {
-    unsigned int index;
-    unsigned int far *video;
-    unsigned int far *copy;
-
     ss_mode();
-    video = (unsigned int far *)MK_FP(0xB800, 0);
-    copy = (unsigned int far *)MK_FP(ss_run_state.screen_seg, 0);
-    for (index = 0; index < 2000; ++index) {
-        video[index] = copy[index];
-    }
     ss_shape_set(ss_run_state.screen_shape);
     ss_cursor_set(ss_run_state.screen_cursor);
 }
@@ -537,43 +513,30 @@ int ss_dispatch(unsigned int caller_seg, unsigned int caller_off,
         if (exec_strategy != 0xFFFF && exec_strategy != 0) {
             ss_set_strategy(0);
         }
-        /* Tras la guardia, para no ocupar la parte transitoria de COMMAND. */
-        error = ss_alloc(SS_SCREEN_PARAGRAPHS, &ss_run_state.screen_seg);
-        if (error) {
-            ss_run_state.stage = 4;
-            ss_run_state.screen_seg = 0;
-        } else {
-            ss_screen_save();
-            ss_run_state.guard_free = ss_largest();
+        ss_run_state.guard_free = ss_largest();
 #if SS_DIAG
-            ss_run_state.probe = ss_probe();
-            ss_walk();
+        ss_run_state.probe = ss_probe();
+        ss_walk();
 #endif
-            ss_run_state.exec_block[0] = 0;
-            ss_run_state.exec_block[1] = FP_OFF(ss_run_state.tail);
-            ss_run_state.exec_block[2] = ss_cs();
-            ss_run_state.exec_block[3] = 0x5C;
-            ss_run_state.exec_block[4] = ss_run_state.psp;
-            ss_run_state.exec_block[5] = 0x6C;
-            ss_run_state.exec_block[6] = ss_run_state.psp;
-            ss_borrow_handles(original_psp);
-            ++ss_run_state.launches;
-            error = ss_exec(FP_OFF(ss_run_state.path), FP_OFF(ss_run_state.exec_block));
-            ss_run_state.exec_error = error;
-            ss_run_state.guard_size = ss_largest();
-            ss_release_handles();
-            if (!error) {
-                ss_run_state.child_status = ss_status();
-            }
-            ss_screen_restore();
-            /* Se libera antes de la fusion que comprueba el MCB de COMMAND. */
-            if (ss_free(ss_run_state.screen_seg) != 0 && !error) {
-                error = 7;
-            }
-            ss_run_state.screen_seg = 0;
-        }
+        ss_run_state.exec_block[0] = 0;
+        ss_run_state.exec_block[1] = FP_OFF(ss_run_state.tail);
+        ss_run_state.exec_block[2] = ss_cs();
+        ss_run_state.exec_block[3] = 0x5C;
+        ss_run_state.exec_block[4] = ss_run_state.psp;
+        ss_run_state.exec_block[5] = 0x6C;
+        ss_run_state.exec_block[6] = ss_run_state.psp;
+        ss_borrow_handles(original_psp);
+        ++ss_run_state.launches;
+        error = ss_exec(FP_OFF(ss_run_state.path), FP_OFF(ss_run_state.exec_block));
+        ss_run_state.exec_error = error;
+        ss_run_state.guard_size = ss_largest();
         if (exec_strategy != 0xFFFF && exec_strategy != 0) {
             ss_set_strategy(exec_strategy);
+        }
+        ss_release_handles();
+        if (!error) {
+            ss_run_state.child_status = ss_status();
+            ss_screen_restore();
         }
     }
     if (ss_run_state.guard_seg) {
@@ -595,6 +558,7 @@ int ss_dispatch(unsigned int caller_seg, unsigned int caller_off,
     }
     ss_select_psp(original_psp);
     ss_set_dta(FP_OFF(original_dta), FP_SEG(original_dta));
+    ss_vector_set(0x24, original_24);
     ss_run_state.last_error = error;
     if (error) {
         ss_report(error);
