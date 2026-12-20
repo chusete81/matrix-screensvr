@@ -1,9 +1,12 @@
 # Diseño Técnico de MATRIXLD (Matrix Loader)
 
-Estado: **análisis cerrado, pendiente de implementación**. Este documento
-recoge los requisitos, las decisiones tomadas con el usuario, el diseño
-propuesto y las hipótesis que hay que validar empíricamente antes de dar el
-diseño por definitivo (ver [Fase 0](#fase-0-sonda-y-validación-de-hipótesis)).
+Estado: **análisis cerrado; plan por fases y estrategia de pruebas
+definidos; pendiente de implementación**. Este documento recoge los
+requisitos, las decisiones tomadas con el usuario, el diseño propuesto, el
+[plan de implementación](#plan-de-implementación-por-fases), la
+[estrategia de pruebas](#estrategia-de-pruebas-en-dosbox-x) y las hipótesis
+que hay que validar empíricamente antes de dar el diseño por definitivo (ver
+[fase 2](#fase-2-sonda-y-validación-de-hipótesis)).
 
 ## Objetivo
 
@@ -40,7 +43,7 @@ diseño por definitivo (ver [Fase 0](#fase-0-sonda-y-validación-de-hipótesis))
 | Lenguaje | **Ensamblador WASM** (Open Watcom) para todo `MATRIXLD.COM`. |
 | Autodescarga imposible tras un error | El residente **sigue cargado y activo**; solo se informa del error. |
 | Idioma de los mensajes al usuario | **Inglés**, como la ayuda de `MATRIX -v`. |
-| Entorno de pruebas | Imagen de disco con **MS-DOS 6.22** arrancada en DOSBox-X (ruta pendiente de localizar). |
+| Entorno de pruebas | Disquete de arranque **MS-DOS 6.22** (`E:\Dropbox\Utilidades\Dos6.22.img`) arrancado en DOSBox-X; ver [Estrategia de pruebas](#estrategia-de-pruebas-en-dosbox-x). |
 
 ## Fuentes consultadas
 
@@ -90,7 +93,7 @@ Esta llamada es la **marca de "prompt"** que buscamos:
 - `PAUSE` y `COPY CON` no la usan (leen con funciones de carácter o con
   `AH=3Fh` sobre `CON`), y tampoco los programas en primer plano.
 
-Ambas afirmaciones se validan en la [Fase 0](#fase-0-sonda-y-validación-de-hipótesis).
+Ambas afirmaciones se validan en la [fase 2](#fase-2-sonda-y-validación-de-hipótesis).
 
 ### Porción transitoria de COMMAND.COM
 
@@ -295,7 +298,7 @@ al volver:
   `skip_next = 1`;
 - `AX=0000h`, longitud 0 y `búfer[2] = 0Dh`: era un Enter vacío, sin cambios.
 
-Esta distinción es una hipótesis (H3) que se valida en la Fase 0. Si resulta
+Esta distinción es una hipótesis (H3) que se valida en la fase 2. Si resulta
 falsa, se aplicará `skip_next = 1` siempre que la longitud devuelta sea 0, y
 se documentará la degradación: con DOSKEY, tras un Enter vacío el atajo no
 funcionaría en el siguiente prompt.
@@ -391,36 +394,453 @@ Los mensajes se escriben en inglés en `stderr`. Textos orientativos:
   `wasm -0 -ms -bt=dos -zq` y `wlink system com`, con mapa en
   `target\MATRIXLD.MAP`. `wmake` genera `MATRIX.COM` y `MATRIXLD.COM`, y
   copia ambos a `COPY_DIRS`.
-- `wmake DEBUG=1` añade el registro de la Fase 0.
+- `wmake DEBUG=1` añade el registro de la sonda (fase 2) y `MATRIXLD -d`.
+- `wmake ldhelp`, `wmake ldtest` y `wmake ldrun`: utilidades y pruebas en
+  MS-DOS 6.22 (ver [Órdenes de wmake](#órdenes-de-wmake)).
 - Fuente con `org 100h`; solo instrucciones 8086 (`-0`); sin `push`
   inmediato ni desplazamientos con inmediato mayor que 1.
 
-## Pruebas
+## Plan de implementación por fases
+
+Principios:
+
+- Cada fase termina con `MATRIXLD.COM` compilado sin avisos (normal y
+  `DEBUG=1`), sin romper `wmake` ni `wmake test` de MATRIX, y con criterios
+  de salida **comprobables** en DOSBox-X con MS-DOS 6.22 (ver
+  [Estrategia de pruebas](#estrategia-de-pruebas-en-dosbox-x)). No se pasa a
+  la fase siguiente sin cumplirlos.
+- El orden sigue el riesgo: primero la infraestructura que permite observar,
+  después lo que puede invalidar el diseño (hipótesis sobre `COMMAND.COM`) y
+  por último lo que puede colgar el sistema (EXEC dentro de `4810h`).
+- Al cerrar una fase se actualizan su estado en la tabla, las hipótesis
+  afectadas, este documento y `AGENTS.md`.
+
+| Fase | Contenido | Casos e hipótesis | Estado |
+|------|-----------|-------------------|--------|
+| 0 | Infraestructura de pruebas | T1-T6 | Pendiente |
+| 1 | Instalación, comprobación y descarga | 1-7, 19, 21 | Pendiente |
+| 2 | Sonda y validación de hipótesis | H1-H3, detección del atajo | Pendiente |
+| 3 | Espera en el prompt y consumo del atajo, sin lanzar | H4, 9, 11, 12, 16-18, 20 | Pendiente |
+| 4 | Lanzamiento con bloque de guarda | H5, 8, 10, 22, 23 | Pendiente |
+| 5 | Errores de lanzamiento y autodescarga | 13-15 | Pendiente |
+| 6 | Integración, regresión y hardware real | Todos | Pendiente |
+
+### Fase 0: infraestructura de pruebas
+
+**Objetivo.** Arrancar MS-DOS 6.22 en DOSBox-X, ejecutar un escenario,
+enviar teclas y recuperar resultados sin intervención manual, antes de
+escribir MATRIXLD.
+
+**Entregables.**
+
+- Perfiles `tests\ld\ld8086.conf` y `tests\ld\ld386.conf`, y fichero de
+  mapper `tests\ld\ldmapper.map`.
+- Driver de anfitrión `tests\ld\ldtest.ps1`.
+- Utilidades del invitado `APMOFF.COM`, `SCRDUMP.COM` y `KEYMON.COM`.
+- Reglas `ldhelp`, `ldtest` y `ldrun` en el `makefile`.
+- Escenarios `F0SMOKE` y `F0KEYS`.
+
+**Criterios de salida.**
+
+| Id | Comprobación |
+|----|--------------|
+| T1 | La copia de la imagen arranca con el `CONFIG.SYS` y el `AUTOEXEC.BAT` de prueba y ejecuta `C:\RUN.BAT` desde el disco de datos. |
+| T2 | Un fichero escrito por el invitado en `C:\OUT` llega al anfitrión tras la extracción. |
+| T3 | `APMOFF` cierra DOSBox-X de forma ordenada, sin agotar el tiempo límite y sin perder datos de `DATA.IMG`. Si no funciona, se adopta el plan B (cerrar la ventana con `quit warning=false`) y se documenta. |
+| T4 | `KEYMON` recibe Ctrl+Shift+F10, enviada desde el anfitrión, como `6700h` con Ctrl y Shift activos en `0040:0017` (`06h` o `05h`), y DOSBox-X no la intercepta (ni captura del ratón ni menú). También llegan Enter, Esc, letras, Ctrl+C (`2E03h`) y Ctrl+Break. |
+| T5 | Una orden tecleada desde el anfitrión en el prompt se ejecuta (`ECHO OK>C:\OUT\T5.TXT`). |
+| T6 | `SCRDUMP` vuelca las 25 filas y la posición del cursor. |
+
+Además, el hash SHA-256 de la imagen base es el mismo antes y después.
+
+### Fase 1: instalación, comprobación y descarga
+
+**Objetivo.** Parte transitoria completa y residente mínimo: INT 2Fh
+responde a la comprobación de instalación y encadena todo lo demás
+(incluida `4810h`); INT 09h solo encadena.
+
+**Entregables.** `src\matrixld.asm`; regla
+`$(TARGET_DIR)\MATRIXLD.COM` con copia a `COPY_DIRS`; mensajes y
+`ERRORLEVEL` de la [tabla](#mensajes-y-códigos-de-salida); utilidad
+`HOOKTSR.COM`.
+
+**Criterios de salida.** Escenarios por lotes, sin teclas:
+
+- casos 1-7 (`F1INST`, `F1NOMTX`, `F1HOOK`);
+- caso 19 con el perfil 386 (`F1LH`);
+- caso 21 en el shell interno de DOSBox-X con `VER SET 4 0` (`F1VER`);
+- diez ciclos de instalar y descargar seguidos sin pérdida de memoria
+  (`MEM /C` idéntico al inicial);
+- tamaño residente medido con `MEM /C` y anotado en
+  [Arquitectura](#arquitectura).
+
+### Fase 2: sonda y validación de hipótesis
+
+**Objetivo.** Confirmar H1-H3 con el `COMMAND.COM` real antes de programar la
+espera.
+
+**Entregables (solo `DEBUG=1`).** Anillo de 32 eventos y `MATRIXLD -d`. El
+manejador de `4810h` funciona en **modo observación**: registra la entrada,
+escribe el centinela, encadena con `pushf` + `call far` y registra la
+salida. INT 09h registra cada detección del atajo. No retiene, no consume y
+no lanza nada. El volcado es una línea de texto por evento, para poder
+comprobarlo con expresiones regulares:
+
+```
+07 4810< psp=0A3C par=0A3C mcb=COMMAND con=1 kbd=0 dec=CHAIN
+08 4810> ax=0000 len=00 b2=0D
+09 HOTKEY
+10 EXEC cf=0 ax=0000
+11 UNLOAD ok=1
+```
+
+**Criterios de salida.** Escenarios interactivos `F2BASIC` (Enter vacío y
+orden, sin DOSKEY), `F2DKEY` (con DOSKEY: macro, Enter vacío, historial),
+`F2NOPRM` (`PAUSE`, `COPY CON`, `DEL *.*`, `DATE`, `TIME` y
+"Terminate batch job"), `F2SEC` (`COMMAND.COM` secundario: padre distinto y
+decisión de no actuar) y `F2HOT` (el atajo genera `HOTKEY` y `6700h` en el
+búfer). El resultado de cada hipótesis se anota en la
+[tabla de hipótesis](#hipótesis-a-validar). Si alguna resulta falsa, el
+diseño se corrige aquí, antes de la fase 3.
+
+### Fase 3: espera en el prompt y consumo del atajo
+
+**Objetivo.** Lógica completa de la [espera](#espera-en-el-prompt):
+condiciones 1-6, bucle `INT 16h`/`INT 28h`, `skip_next` y respuesta con
+línea vacía. El lanzamiento es una operación vacía (en `DEBUG=1` registra
+`LAUNCH`).
+
+**Criterios de salida.**
+
+- H4: tras el atajo aparece **un único** prompt nuevo, con y sin DOSKEY
+  (`F3EMPTY`, `F3DKEY`); el atajo funciona varias veces seguidas.
+- Casos 9 (`F3TEXT`), 11 (`F3FG`), 12 (`F3SEC`), 16 (`F3DKEY`), 17
+  (`F3DKAFT`), 18 (`F3CTRLC`) y 20 (`F3KEYB`, si se dispone de `KEYB`).
+- Las teclas normales, la edición de línea y el historial de DOSKEY se
+  comportan igual que sin MATRIXLD.
+
+### Fase 4: lanzamiento de MATRIX.COM
+
+**Objetivo.** [Lanzamiento](#lanzamiento-de-matrixcom) completo: pila
+propia, DTA, INT 23h/24h, nueva comprobación de existencia, bloque de
+guarda, EXEC, restauración y vaciado del búfer de teclado.
+
+**Criterios de salida.** Primero con `MTXSTUB.COM` copiado como
+`MATRIX.COM` y después con el `MATRIX.COM` real:
+
+- H5 (`F4FILL`): el stub en modo `FILL` rellena todo su bloque y, al volver,
+  `COMMAND.COM` sigue ejecutando órdenes internas y externas. El registro
+  del stub muestra su bloque por debajo del bloque `B` propiedad de
+  `COMMAND.COM`. Como control negativo, una opción solo de depuración
+  desactiva el bloque de guarda para comprobar que la prueba sí detecta el
+  fallo (cuelgue o recarga del transitorio).
+- Caso 8 con el stub (`F4STUB`) y con MATRIX real a `fixed 240`
+  (`F4REAL`): pantalla limpia, prompt en la fila 0 y atajo reutilizable.
+- Caso 10 (`F4KEYS`), caso 22 (`F4LOOP`) y caso 23 (`F4STUB`).
+
+### Fase 5: errores de lanzamiento y autodescarga
+
+**Objetivo.** Mensajes de fallo y autodescarga del paso 8 del lanzamiento.
+
+**Criterios de salida.** Casos 13 (`F5NOMTX`), 14 (`F5MEM`, con
+`TSRHOG.COM`) y 15 (`F5HOOK`). Tras una autodescarga, `MEM /C` no muestra
+MATRIXLD, `MATRIXLD -u` responde "not resident" y una nueva instalación
+funciona.
+
+### Fase 6: integración, regresión y hardware real
+
+- `wmake ldtest` completo con build normal y con `DEBUG=1` en el perfil
+  8086 a `fixed 3000`, y `F4REAL` y `F4KEYS` a `fixed 240`.
+- Caso 19 con el perfil 386.
+- Exploración manual con `wmake ldrun`.
+- Validación del usuario en el 8088 + CGA real, con DOS 5.0 o posterior:
+  casos 1, 4, 8, 10, 11, 13, 16 y 18. Resultados anotados aquí.
+- Estado del documento a "implementado" y actualización de `AGENTS.md`.
+
+## Estrategia de pruebas en DOSBox-X
+
+### Por qué no basta el perfil actual
 
 El shell interno de DOSBox-X **no es** `COMMAND.COM` (no llama a
-`INT 2Fh AX=4810h`), así que MATRIXLD no se puede validar con el perfil
-`dosbox.conf` actual. Se arranca una imagen de MS-DOS 6.22 en DOSBox-X
-(`imgmount` + `boot`, con `machine=cga` y `cputype=8086`). Los ficheros se
-copian a la imagen antes de arrancarla, porque tras `boot` no se ven las
-carpetas montadas del anfitrión. **Pendiente:** localizar la imagen y anotar
-su ruta y tipo (disquete o disco duro) en este documento y en
-`AGENTS.md`. La validación final se hace en el 8088 + CGA real.
+`INT 2Fh AX=4810h`), así que MATRIXLD no se puede validar con
+`dosbox.conf`. Hay que arrancar un MS-DOS 6.22 real dentro de DOSBox-X
+(`BOOT`). Tras arrancar, las carpetas del anfitrión montadas con `MOUNT` ya
+no son visibles: todo lo que use el invitado tiene que estar en imágenes de
+disco. La única excepción es el caso 21, que solo comprueba la versión de
+DOS y se ejecuta en el shell interno con `VER SET 4 0`.
 
-### Fase 0: sonda y validación de hipótesis
+### Imagen base
 
-Con `wmake DEBUG=1`, el residente registra en un anillo de 32 eventos cada
-llamada `4810h` (entrada: PSP, padre, nombre MCB, consola, decisión; salida:
-`AX`, longitud, `búfer[2]`), además de las detecciones del atajo y los
-resultados de EXEC y descarga. `MATRIXLD -d` (solo en depuración) vuelca el
-anillo. Hipótesis a confirmar en MS-DOS 6.22:
+- Ruta: `E:\Dropbox\Utilidades\Dos6.22.img`, configurable con la macro
+  `DOS622_IMG` de `wmake` o el parámetro `-Image` del driver.
+- Disquete de 1,44 MB, FAT12, etiqueta `BOOT622`, arrancable, con
+  `COMMAND.COM` 6.22 (54 645 bytes), `DOSKEY.COM`, `MEM.EXE`, `SETVER.EXE`,
+  `HIMEM.SYS`, `EMM386.EXE`, `FIND.EXE`, `XCOPY.EXE` y `ATTRIB.EXE`.
+- **No** incluye `KEYB.COM` ni `KEYBOARD.SYS`. Para el caso 20 hay que
+  copiarlos al disco de datos desde una instalación completa de 6.22; si no
+  se dispone de ellos, el caso se valida solo en hardware real.
+- Tiene 50 KB libres y su `CONFIG.SYS` carga `HIMEM.SYS` y un controlador
+  de CD-ROM, que no sirven en un 8086. Por eso se sustituyen y los programas
+  de prueba van en un disco aparte.
+- **Nunca se modifica.** El driver trabaja con una copia y comprueba que el
+  hash del original no cambia.
 
-| Id | Hipótesis |
-|----|-----------|
-| H1 | `COMMAND.COM` llama a `4810h` antes de cada línea de órdenes, con y sin DOSKEY, y usa `0Ah` cuando `AX` vuelve distinto de 0. |
-| H2 | `PAUSE`, `COPY CON`, la confirmación de `DEL *.*`, `DATE`/`TIME` y "Terminate batch job" **no** llaman a `4810h`. Si alguno lo hace, se documenta o se filtra. |
-| H3 | Con DOSKEY, una macro deja el centinela en `búfer[2]` y un Enter vacío escribe `0Dh`. |
-| H4 | Si `4810h` devuelve `AX=0000h` con una línea vacía, `COMMAND.COM` muestra un único prompt nuevo, con y sin DOSKEY. Si en cambio lo interpreta como macro y repite la llamada, MATRIXLD vuelve a esperar sin que se vea el prompt: es un defecto cosmético, nunca se ejecuta nada. Se resolverá tras la sonda **sin recurrir a inyectar teclas**. |
-| H5 | El bloque de guarda impide sobrescribir el transitorio: `MATRIX` se carga por debajo de `B` (comprobar con `MEM /D` desde un hijo o en el registro). |
+### Discos del invitado
+
+| Unidad | Fichero | Contenido |
+|--------|---------|-----------|
+| `A:` | `target\emu\BOOT.IMG` | Copia de la imagen base con `CONFIG.SYS` y `AUTOEXEC.BAT` del perfil. |
+| `C:` | `target\emu\DATA.IMG` | Disco duro de 16 MB, FAT16, creado nuevo en cada ejecución. Contiene `MATRIXLD.COM`, `MATRIX.COM` (real o stub), las utilidades, el `RUN.BAT` del escenario y `C:\OUT\` para los resultados. |
+
+`CONFIG.SYS` del perfil 8086:
+
+```
+FILES=20
+BUFFERS=20
+LASTDRIVE=E
+SHELL=A:\COMMAND.COM A:\ /P /E:512
+```
+
+`AUTOEXEC.BAT` común:
+
+```
+@ECHO OFF
+PATH A:\;C:\
+C:
+IF EXIST C:\RUN.BAT CALL C:\RUN.BAT
+```
+
+Al terminar `AUTOEXEC.BAT` queda el prompt del `COMMAND.COM` primario, que
+es donde se hacen las pruebas interactivas. El perfil 386 añade
+`DEVICE=A:\HIMEM.SYS`, `DEVICE=A:\EMM386.EXE NOEMS` y `DOS=HIGH,UMB` para
+probar `LH` (caso 19).
+
+### Perfiles de DOSBox-X
+
+`tests\ld\ld8086.conf` (todas las pruebas salvo el caso 19):
+
+```
+[sdl]
+output=surface
+autolock=false
+showmenu=false
+
+[dosbox]
+machine=cga
+memsizekb=640
+quit warning=false
+
+[cpu]
+cputype=8086
+core=normal
+cycles=fixed 3000
+apmbios=true
+apmbios allow realmode=true
+```
+
+- `cycles=fixed 3000` acelera las pruebas funcionales. Los casos sensibles
+  a la temporización (8 con MATRIX real y 10) se repiten a `fixed 240`,
+  como el perfil de MATRIX, con `-Cycles 240`.
+- `mapperfile` se pasa con ruta absoluta desde el driver (`-set`).
+  `ldmapper.map` parte del mapper por defecto sin la asignación
+  Ctrl+F10 (capturar el ratón) ni ninguna otra con F10.
+- `showmenu=false` evita que Windows active el menú con F10 o Shift+F10.
+- `quit warning=false` permite el plan B de T3 sin diálogo.
+
+`tests\ld\ld386.conf`: igual, con `cputype=386`, `memsize=4` y
+`cycles=fixed 10000`.
+
+### Ciclo de una ejecución
+
+`tests\ld\ldtest.ps1 -Scenario <nombre> [-Profile 8086|386] [-Cycles n]
+[-Image ruta] [-Keep]` ejecuta cuatro pasos:
+
+1. **Preparación en el anfitrión.** Regenera `target\emu\`: copia la imagen
+   base a `BOOT.IMG` y deja en `target\emu\FILES\` los binarios, el
+   `RUN.BAT` del escenario, `CONFIG.SYS`, `AUTOEXEC.BAT` y un `PREP.BAT`
+   con las órdenes del paso 2, para no anidar comillas en `-c`.
+2. **Ejecución de preparación** (shell interno de DOSBox-X, con `-exit`):
+
+   ```
+   IMGMAKE target\emu\DATA.IMG -t hd -size 16 -fat 16 -force
+   IMGMOUNT A target\emu\BOOT.IMG -t floppy
+   IMGMOUNT C target\emu\DATA.IMG -t hdd
+   MOUNT D target\emu\FILES
+   COPY D:\CONFIG.SYS A:\  y  COPY D:\AUTOEXEC.BAT A:\
+   MD C:\OUT  y  COPY D:\*.* C:\
+   ```
+
+3. **Ejecución de arranque.** `IMGMOUNT A ... -t floppy`,
+   `IMGMOUNT C ... -t hdd` (disco BIOS `80h`) y `BOOT A:`. El driver espera
+   el arranque y ejecuta los pasos del escenario. El escenario termina con
+   `APMOFF`. Si se agota el tiempo límite (3 minutos por defecto), el
+   driver mata el proceso y marca el escenario como `FAIL` (interrumpido).
+   Con `-Keep` no hay tiempo límite ni `APMOFF`: la ventana queda abierta.
+4. **Extracción y comprobación.** Otra ejecución del shell interno monta
+   `DATA.IMG` y copia `C:\OUT\*.*` a `target\emu\OUT\`. El driver evalúa
+   las comprobaciones del escenario y añade a `target\LDTEST.TXT` una línea
+   `PASS <escenario>`, `SKIP <escenario>` o
+   `FAIL <escenario>: <comprobación>`. Si todo va bien, termina con una
+   línea `PASS`, igual que `wmake test`.
+
+T1 decide si los pasos 2 y 3 pueden unirse en una sola ejecución. Se separan
+por defecto para que DOSBox-X cierre y vuelque la imagen entre ambos.
+
+### Escenarios
+
+Cada escenario `<nombre>` (8.3) tiene hasta tres ficheros en `tests\ld\`:
+
+- `<nombre>.BAT`: parte del invitado, copiada como `C:\RUN.BAT`. En los
+  escenarios por lotes contiene toda la prueba y termina con `APMOFF`. En
+  los interactivos prepara el estado (`DOSKEY`, `MATRIXLD`, `SET STUB=...`)
+  y termina para dejar el prompt.
+- `<nombre>.KEY`: pasos del anfitrión (solo escenarios interactivos).
+- `<nombre>.CHK`: comprobaciones de resultados. La primera línea puede ser
+  `build debug`; esos escenarios se marcan `SKIP` con el build normal.
+
+Pasos de `.KEY`:
+
+| Paso | Efecto |
+|------|--------|
+| `wait <s>` | Espera `s` segundos (admite decimales). |
+| `type <texto>` | Teclea el texto, sin Enter. |
+| `enter`, `esc`, `key <nombre>` | Pulsa y suelta una tecla. |
+| `combo <mod>+...+<tecla>` | Combinación, por ejemplo `combo ctrl+c`. |
+| `hotkey` | Ctrl+Shift+F10. |
+| `hold <tecla> <ms>` | Mantiene pulsada una tecla para provocar repetición (caso 10). |
+| `shot <nombre>` | Captura la ventana en `target\emu\OUT\<nombre>.PNG`. |
+
+Comprobaciones de `.CHK`:
+
+| Comprobación | Éxito si |
+|--------------|----------|
+| `exists <f>` / `missing <f>` | El fichero de `OUT` existe / no existe. |
+| `contains <f> <regex>` / `lacks <f> <regex>` | Alguna línea cumple / ninguna cumple la expresión. |
+| `line <f> <n> <regex>` | La línea `n` cumple la expresión (volcados de pantalla). |
+| `count <f> <regex> <n>` | Exactamente `n` líneas la cumplen (por ejemplo, prompts). |
+| `samefree <f1> <f2>` | Dos salidas de `MEM /C` dan la misma memoria libre. |
+
+### Oráculos
+
+| Fuente | Qué demuestra |
+|--------|---------------|
+| `MATRIXLD -d > C:\OUT\RING.TXT` (solo `DEBUG=1`) | Llamadas `4810h` y sus decisiones, atajo, EXEC y descargas. |
+| `SCRDUMP > C:\OUT\<n>.SCR` | Pantalla: nuevo prompt arriba, mensajes, ausencia de teclas sobrantes. |
+| `IF ERRORLEVEL n ECHO n>>C:\OUT\EL.TXT` | Códigos de salida (de mayor a menor). |
+| `MEM /C > C:\OUT\<n>.MEM` | Residente presente o ausente; memoria liberada. |
+| `C:\OUT\STUB.TXT` | Si MATRIX se lanzó, con qué PSP y padre, dónde estaba su bloque (H5) y qué entorno heredó. |
+| `ECHO ... > C:\OUT\...` tecleado al final | El prompt sigue vivo tras la prueba. |
+| Capturas (`shot`) | Revisión humana; no deciden `PASS`/`FAIL`. |
+
+La orden tecleada para lanzar `SCRDUMP` aparece en pantalla: las
+comprobaciones la tienen en cuenta. Por ejemplo, en el caso 8 la fila 0
+debe ser exactamente `C:\>SCRDUMP >C:\OUT\F4REAL.SCR` y la fila 1 debe
+estar vacía; cualquier tecla sobrante aparecería antes de `SCRDUMP`.
+
+### Utilidades del invitado
+
+Fuentes WASM en `tests\ld\`, solo 8086; `wmake ldhelp` las genera en
+`target\`.
+
+| Utilidad | Función |
+|----------|---------|
+| `APMOFF.COM` | Apaga la máquina por APM: `INT 15h` `AX=5301h` (conectar en modo real), `AX=530Eh` (versión del controlador, si hace falta) y `AX=5307h`, `BX=0001h`, `CX=0003h`. Si falla, lo indica y termina con `ERRORLEVEL 1`. Solo para emulación. |
+| `SCRDUMP.COM` | Escribe en `stdout` las 25 filas de `B800:0000` sin espacios finales y una línea `CURSOR fila,columna`. No escribe en pantalla. |
+| `KEYMON.COM` | Escribe cada tecla leída con `INT 16h AH=00h` (`AX` y byte `0040:0017`) hasta Esc. Solo fase 0. |
+| `MTXSTUB.COM` | Sustituto de `MATRIX.COM`. Añade a `C:\OUT\STUB.TXT` su PSP, el PSP padre, el tamaño de su bloque, la cadena de MCB y el valor de `STUB`. Según `STUB` (heredada del entorno de `COMMAND.COM`): `NOW` termina al momento, `WAIT` espera una tecla y `FILL` rellena todo su bloque, salvo código y pila, antes de terminar. |
+| `HOOKTSR.COM` | TSR que engancha INT 09h e INT 2Fh y solo encadena (casos 6 y 15). |
+| `TSRHOG.COM n` | TSR que reserva memoria hasta dejar `n` KB libres (caso 14). |
+
+### Envío de teclas
+
+- Se usa `keybd_event` con código de rastreo y la ventana en primer plano,
+  como el agente `dosbox-x-tester` (`SendKeys` no llega a DOSBox-X). El
+  driver vuelve a traer la ventana al frente antes de cada paso.
+- `hotkey`: Ctrl abajo (`11h`/`1Dh`), Shift abajo (`10h`/`2Ah`), F10 abajo
+  (`79h`/`44h`), 50 ms, y soltar F10, Shift y Ctrl, con 30 ms entre
+  eventos.
+- No hay sincronización con el invitado: los `wait` se calibran en la fase
+  0 con margen. El búfer del BIOS admite 15 teclas, así que nunca se teclea
+  antes de que aparezca el prompt. Antes de `hotkey` siempre hay un
+  `wait` de al menos 1 s, para que MATRIXLD esté esperando con el búfer
+  vacío.
+- Riesgos en Windows: F10 activa el menú de la ventana, Shift+F10 abre el
+  menú contextual y el mapper por defecto de DOSBox-X usa Ctrl+F10. Se
+  mitigan con `showmenu=false`, `autolock=false` y `ldmapper.map`, y se
+  validan con T4.
+- Mientras corre un escenario interactivo no se debe usar el teclado ni el
+  ratón del anfitrión, ni lanzar dos escenarios a la vez.
+
+### Correspondencia de casos y escenarios
+
+| Escenario | Fase | Tipo | Casos e hipótesis | Build |
+|-----------|------|------|-------------------|-------|
+| `F0SMOKE` | 0 | Lotes | T1-T3, T6 | - |
+| `F0KEYS` | 0 | Interactivo | T4, T5 | - |
+| `F1INST` | 1 | Lotes | 1, 3, 4, 5, 7, instalar/descargar x10 | Cualquiera |
+| `F1NOMTX` | 1 | Lotes | 2 | Cualquiera |
+| `F1HOOK` | 1 | Lotes | 6 | Cualquiera |
+| `F1LH` | 1 | Lotes (perfil 386) | 19 | Cualquiera |
+| `F1VER` | 1 | Shell interno | 21 | Cualquiera |
+| `F2BASIC` | 2 | Interactivo | H1 | Depuración |
+| `F2DKEY` | 2 | Interactivo | H1, H3 | Depuración |
+| `F2NOPRM` | 2 | Interactivo | H2 | Depuración |
+| `F2SEC` | 2 | Interactivo | Condición 4 de la espera | Depuración |
+| `F2HOT` | 2 | Interactivo | Detección del atajo | Depuración |
+| `F3EMPTY` | 3 | Interactivo | H4 | Cualquiera |
+| `F3DKEY` | 3 | Interactivo | H4, 16 | Cualquiera |
+| `F3TEXT` | 3 | Interactivo | 9 | Cualquiera |
+| `F3FG` | 3 | Interactivo | 11 | Cualquiera |
+| `F3SEC` | 3 | Interactivo | 12 | Cualquiera |
+| `F3DKAFT` | 3 | Interactivo | 17 | Cualquiera |
+| `F3CTRLC` | 3 | Interactivo | 18 | Cualquiera |
+| `F3KEYB` | 3 | Interactivo | 20 (si hay `KEYB`) | Cualquiera |
+| `F4STUB` | 4 | Interactivo | 8 (stub), 23 | Cualquiera |
+| `F4FILL` | 4 | Interactivo | H5 | Depuración |
+| `F4KEYS` | 4 | Interactivo, `fixed 240` | 10 | Cualquiera |
+| `F4LOOP` | 4 | Interactivo | 22 | Cualquiera |
+| `F4REAL` | 4 | Interactivo, `fixed 240` | 8 (MATRIX real) | Cualquiera |
+| `F5NOMTX` | 5 | Interactivo | 13 | Cualquiera |
+| `F5MEM` | 5 | Interactivo | 14 | Cualquiera |
+| `F5HOOK` | 5 | Interactivo | 15 | Cualquiera |
+
+### Órdenes de `wmake`
+
+```
+wmake ldhelp               # utilidades del invitado
+wmake ldtest               # todos los escenarios automáticos (build normal)
+wmake DEBUG=1 ldtest       # incluye los que necesitan el registro
+wmake ldtest SCN=F3TEXT    # un único escenario
+wmake ldrun                # arranca MS-DOS 6.22 con MATRIXLD para explorar
+```
+
+`ldtest` y `ldrun` compilan antes `MATRIX.COM`, `MATRIXLD.COM` y las
+utilidades, y llaman a
+`powershell -NoProfile -ExecutionPolicy Bypass -File tests\ld\ldtest.ps1`.
+El resultado queda en `target\LDTEST.TXT`.
+
+### Limitaciones de la emulación
+
+- La temporización del teclado y de la CPU no es la de un PC/XT: el caso 10
+  y la fluidez de MATRIX se confirman en el hardware real.
+- `APMOFF` no sirve en un XT real; allí las pruebas son manuales.
+- La disposición de la memoria (sin controladores ni otros TSR, 640 KB) es
+  más favorable que en una máquina real: el bloque de guarda se revisa
+  también allí con `MEM /D`.
+
+### Hipótesis a validar
+
+Se validan en la [fase 2](#fase-2-sonda-y-validación-de-hipótesis), salvo
+H4 (fase 3) y H5 (fase 4). La columna de resultado se rellena al cerrar la
+fase correspondiente.
+
+| Id | Hipótesis | Resultado |
+|----|-----------|-----------|
+| H1 | `COMMAND.COM` llama a `4810h` antes de cada línea de órdenes, con y sin DOSKEY, y usa `0Ah` cuando `AX` vuelve distinto de 0. | Pendiente |
+| H2 | `PAUSE`, `COPY CON`, la confirmación de `DEL *.*`, `DATE`/`TIME` y "Terminate batch job" **no** llaman a `4810h`. Si alguno lo hace, se documenta o se filtra. | Pendiente |
+| H3 | Con DOSKEY, una macro deja el centinela en `búfer[2]` y un Enter vacío escribe `0Dh`. | Pendiente |
+| H4 | Si `4810h` devuelve `AX=0000h` con una línea vacía, `COMMAND.COM` muestra un único prompt nuevo, con y sin DOSKEY. Si en cambio lo interpreta como macro y repite la llamada, MATRIXLD vuelve a esperar sin que se vea el prompt: es un defecto cosmético, nunca se ejecuta nada. Se resolverá tras la sonda **sin recurrir a inyectar teclas**. | Pendiente |
+| H5 | El bloque de guarda impide sobrescribir el transitorio: `MATRIX` se carga por debajo de `B`. | Pendiente |
 
 ### Casos de prueba
 
@@ -442,8 +862,8 @@ anillo. Hipótesis a confirmar en MS-DOS 6.22:
     nada y la tecla llega al programa.
 12. Atajo dentro de un `COMMAND.COM` secundario: no lanza nada.
 13. Borrar `MATRIX.COM` y pulsar el atajo: error, autodescarga y nuevo prompt.
-14. Fallo de memoria (por ejemplo, con un programa que reserve memoria y
-    abra un shell): error y autodescarga.
+14. Fallo de memoria (un TSR cargado después que deje menos de 64 KB
+    libres): error y autodescarga.
 15. Error de autodescarga con otro TSR enganchado después: mensaje y sigue
     activo.
 16. Con DOSKEY cargado antes: historial, macros y atajo funcionan.
@@ -454,11 +874,16 @@ anillo. Hipótesis a confirmar en MS-DOS 6.22:
 19. Carga en memoria superior (`LH`) y descarga.
 20. Coexistencia con otro TSR de teclado (por ejemplo, `KEYB SP`): sus teclas
     funcionan igual.
+21. DOS anterior a 5.0: error de versión y no se instala.
+22. Veinte lanzamientos seguidos: sin cuelgues y con la misma memoria libre
+    que antes del primero.
+23. Estado restaurado tras MATRIX: Ctrl+C, `DIR` (DTA) y las redirecciones
+    funcionan, y MATRIX hereda el entorno de `COMMAND.COM`.
 
 ## Riesgos y limitaciones
 
 - **Hipótesis sobre `COMMAND.COM` 6.22** (H1-H4): no hay código fuente
-  público, así que se confirman con la sonda antes de cerrar la
+  público, así que se confirman con la sonda (fase 2) antes de cerrar la
   implementación.
 - **DOSKEY debe cargarse antes** que MATRIXLD.
 - **Bloque de guarda**: supone que el transitorio está en el mayor bloque

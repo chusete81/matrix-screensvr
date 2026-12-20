@@ -28,7 +28,11 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   `wmake bench`: 69 → 57 ticks; pendiente de prueba en el 8088 real.
 - Lanzador residente `MATRIXLD.COM` (TSR, Ctrl+Shift+F10 en el prompt):
   análisis cerrado y diseño en `docs\diseno_matrixld.md`; sin implementar.
-  Se probará arrancando MS-DOS 6.22 en DOSBox-X (el shell interno de
+  Plan en 7 fases verificables (0: infraestructura de pruebas ... 6:
+  hardware real) y estrategia de pruebas en el mismo documento. Se prueba
+  arrancando el disquete MS-DOS 6.22 `E:\Dropbox\Utilidades\Dos6.22.img`
+  (copia; el original no se modifica) en DOSBox-X, con disco de datos
+  `IMGMAKE`, teclas por `keybd_event` y cierre por APM (el shell interno de
   DOSBox-X no es `COMMAND.COM`).
 
 ## Convenciones
