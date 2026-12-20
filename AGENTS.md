@@ -26,6 +26,10 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   validado en DOSBox-X; pendiente de prueba en el 8088 real. Punto 4
   (tabla de filas y escritura de celda de 16 bits en `video_put`) medido con
   `wmake bench`: 69 → 57 ticks; pendiente de prueba en el 8088 real.
+- Lanzador residente `MATRIXLD.COM` (TSR, Ctrl+Shift+F10 en el prompt):
+  análisis cerrado y diseño en `docs\diseno_matrixld.md`; sin implementar.
+  Se probará arrancando MS-DOS 6.22 en DOSBox-X (el shell interno de
+  DOSBox-X no es `COMMAND.COM`).
 
 ## Convenciones
 
