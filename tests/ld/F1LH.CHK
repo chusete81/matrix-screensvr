@@ -1,0 +1,8 @@
+profile 386
+# Caso 19: carga en memoria superior y descarga
+line EL.TXT 0 ^LH 0$
+line EL.TXT 1 ^UNLOAD 0$
+contains M1.MEM ^\s+MATRIXLD\s+[\d,]+\s+\(\d+K\)\s+0\s+\(0K\)\s+[1-9]
+lacks M2.MEM MATRIXLD
+samefree M0.MEM M2.MEM
+missing APMFAIL.TXT

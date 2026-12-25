@@ -1,5 +1,6 @@
 TARGET_DIR = target
 TARGET = $(TARGET_DIR)\MATRIX.COM
+LOADER = $(TARGET_DIR)\MATRIXLD.COM
 COPY_DIRS = "E:\DosBoxData\C" "E:\RetroComp\FTP server"
 PHASE4_TEST = $(TARGET_DIR)\PHASE4.COM
 CONTROLS_TEST = $(TARGET_DIR)\CONTROLS.COM
@@ -7,19 +8,40 @@ CONTROLS_OBJECTS = $(TARGET_DIR)\controls.obj $(TARGET_DIR)\video.obj $(TARGET_D
 TIMER_TEST = $(TARGET_DIR)\TIMERTST.COM
 SOUND_TEST = $(TARGET_DIR)\SOUNDTST.COM
 VIDBENCH = $(TARGET_DIR)\VIDBENCH.COM
+LD_DIR = tests\ld
+LDHELP = $(TARGET_DIR)\APMOFF.COM $(TARGET_DIR)\SCRDUMP.COM $(TARGET_DIR)\KEYMON.COM $(TARGET_DIR)\HOOKTSR.COM
+LD_DRIVER = powershell -NoProfile -ExecutionPolicy Bypass -File $(LD_DIR)\ldtest.ps1
 
 OBJECTS = $(TARGET_DIR)\main.obj $(TARGET_DIR)\config.obj $(TARGET_DIR)\video.obj $(TARGET_DIR)\timer.obj $(TARGET_DIR)\keyboard.obj $(TARGET_DIR)\kbdstub.obj $(TARGET_DIR)\rng.obj $(TARGET_DIR)\drops.obj $(TARGET_DIR)\sound.obj $(TARGET_DIR)\sndstub.obj
 
 !ifdef DEBUG
 CFLAGS = -0 -ms -bt=dos -d2 -s -zq
 BUILD_FLAGS = DEBUG=$(DEBUG)
+LD_ARGS_DEBUG = -DebugBuild
 !else
 CFLAGS = -0 -ms -bt=dos -obehiklnotx -oe=40 -zp1 -s -zq
 BUILD_FLAGS =
+LD_ARGS_DEBUG =
+!endif
+
+!ifdef SCN
+LD_FLAGS_SCN = SCN=$(SCN)
+LD_ARGS_SCN = -Scenario $(SCN)
+!else
+LD_FLAGS_SCN =
+LD_ARGS_SCN =
+!endif
+
+!ifdef DOS622_IMG
+LD_FLAGS_IMG = DOS622_IMG=$(DOS622_IMG)
+LD_ARGS_IMG = -Image $(DOS622_IMG)
+!else
+LD_FLAGS_IMG =
+LD_ARGS_IMG =
 !endif
 
 all: prepare .SYMBOLIC
-	wmake $(BUILD_FLAGS) $(TARGET)
+	wmake $(BUILD_FLAGS) $(TARGET) $(LOADER)
 
 prepare: .SYMBOLIC
 	wmake clean
@@ -30,6 +52,13 @@ $(TARGET): $(OBJECTS)
 
 $(TARGET_DIR):
 	@if not exist $(TARGET_DIR) mkdir $(TARGET_DIR)
+
+$(TARGET_DIR)\matrixld.obj: $(TARGET_DIR) src\matrixld.asm
+	cd $(TARGET_DIR) && wasm -0 -bt=dos -zq -fo=matrixld.obj ..\src\matrixld.asm
+
+$(LOADER): $(TARGET_DIR)\matrixld.obj
+	wlink format dos com name $(LOADER) file $(TARGET_DIR)\matrixld.obj option quiet,map=$(TARGET_DIR)\MATRIXLD.MAP
+	@cmd /c "for %d in ($(COPY_DIRS)) do @if exist "%~d\." (copy /y "$(LOADER)" "%~d\MATRIXLD.COM" > nul || exit /b 1)"
 
 $(TARGET_DIR)\main.obj: $(TARGET_DIR) src\main.c src\config.h src\drops.h src\keyboard.h src\rng.h src\timer.h src\video.h src\sound.h
 	cd $(TARGET_DIR) && wcc $(CFLAGS) -fo=main.obj ..\src\main.c
@@ -90,6 +119,44 @@ $(TARGET_DIR)\vidbench.obj: $(TARGET_DIR) tests\vidbench.c src\video.h
 
 $(VIDBENCH): $(TARGET_DIR)\vidbench.obj $(TARGET_DIR)\video.obj
 	wlink system com name $(VIDBENCH) file {$(TARGET_DIR)\vidbench.obj $(TARGET_DIR)\video.obj} option quiet
+
+$(TARGET_DIR)\apmoff.obj: $(TARGET_DIR) $(LD_DIR)\apmoff.asm
+	cd $(TARGET_DIR) && wasm -0 -bt=dos -zq -fo=apmoff.obj ..\$(LD_DIR)\apmoff.asm
+
+$(TARGET_DIR)\APMOFF.COM: $(TARGET_DIR)\apmoff.obj
+	wlink format dos com name $(TARGET_DIR)\APMOFF.COM file $(TARGET_DIR)\apmoff.obj option quiet
+
+$(TARGET_DIR)\scrdump.obj: $(TARGET_DIR) $(LD_DIR)\scrdump.asm
+	cd $(TARGET_DIR) && wasm -0 -bt=dos -zq -fo=scrdump.obj ..\$(LD_DIR)\scrdump.asm
+
+$(TARGET_DIR)\SCRDUMP.COM: $(TARGET_DIR)\scrdump.obj
+	wlink format dos com name $(TARGET_DIR)\SCRDUMP.COM file $(TARGET_DIR)\scrdump.obj option quiet
+
+$(TARGET_DIR)\keymon.obj: $(TARGET_DIR) $(LD_DIR)\keymon.asm
+	cd $(TARGET_DIR) && wasm -0 -bt=dos -zq -fo=keymon.obj ..\$(LD_DIR)\keymon.asm
+
+$(TARGET_DIR)\KEYMON.COM: $(TARGET_DIR)\keymon.obj
+	wlink format dos com name $(TARGET_DIR)\KEYMON.COM file $(TARGET_DIR)\keymon.obj option quiet
+
+$(TARGET_DIR)\hooktsr.obj: $(TARGET_DIR) $(LD_DIR)\hooktsr.asm
+	cd $(TARGET_DIR) && wasm -0 -bt=dos -zq -fo=hooktsr.obj ..\$(LD_DIR)\hooktsr.asm
+
+$(TARGET_DIR)\HOOKTSR.COM: $(TARGET_DIR)\hooktsr.obj
+	wlink format dos com name $(TARGET_DIR)\HOOKTSR.COM file $(TARGET_DIR)\hooktsr.obj option quiet
+
+ldhelp: $(LDHELP) .SYMBOLIC
+
+ldtest: prepare .SYMBOLIC
+	wmake $(BUILD_FLAGS) $(LD_FLAGS_SCN) $(LD_FLAGS_IMG) ldcheck
+
+ldcheck: $(TARGET) $(LOADER) $(LDHELP) .SYMBOLIC
+	$(LD_DRIVER) $(LD_ARGS_SCN) $(LD_ARGS_IMG) $(LD_ARGS_DEBUG)
+
+ldrun: prepare .SYMBOLIC
+	wmake $(BUILD_FLAGS) $(LD_FLAGS_IMG) ldexplore
+
+ldexplore: $(TARGET) $(LOADER) $(LDHELP) .SYMBOLIC
+	$(LD_DRIVER) -Explore $(LD_ARGS_IMG) $(LD_ARGS_DEBUG)
 
 bench: prepare .SYMBOLIC
 	wmake $(BUILD_FLAGS) benchmark

@@ -1,0 +1,21 @@
+# Casos 1, 3, 4, 5 y 7, e instalar/descargar x10
+line EL.TXT 0 ^INST 0$
+line EL.TXT 1 ^AGAIN 3$
+line EL.TXT 2 ^BADARG 1$
+line EL.TXT 3 ^UNLOAD 0$
+line EL.TXT 4 ^NOTRES 4$
+count EL.TXT ^CYCINST 0$ 10
+count EL.TXT ^CYCUNL 0$ 10
+count EL.TXT .* 25
+line F1INST.SCR 0 ^MATRIXLD installed\. Press Ctrl\+Shift\+F10 at the DOS prompt to run MATRIX\.$
+line F1INST.SCR 1 ^MATRIXLD is already resident\.$
+line F1INST.SCR 2 ^Usage: MATRIXLD \[-u\]$
+line F1INST.SCR 3 ^MATRIXLD unloaded\.$
+line F1INST.SCR 4 ^MATRIXLD is not resident\.$
+lacks M0.MEM MATRIXLD
+contains M1.MEM ^\s+MATRIXLD\s
+lacks M2.MEM MATRIXLD
+lacks M3.MEM MATRIXLD
+samefree M0.MEM M2.MEM
+samefree M0.MEM M3.MEM
+missing APMFAIL.TXT

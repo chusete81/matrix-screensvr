@@ -1,0 +1,14 @@
+# T1: arranque con el CONFIG.SYS y el AUTOEXEC.BAT de prueba
+exists T1.TXT
+contains T1.TXT ^MS-DOS Version 6\.22
+contains T1.TXT ^SHELL=A:\\COMMAND\.COM A:\\ /P /E:512$
+contains T1.TXT ^COMSPEC=A:\\COMMAND\.COM$
+contains T1.TXT ^PATH=A:\\;C:\\$
+# T2 y T3: datos completos tras APMOFF
+size COMMAND.BIN 54645
+missing APMFAIL.TXT
+# T6: 25 filas y cursor
+count F0SMOKE.SCR .* 26
+line F0SMOKE.SCR 0 ^SCRDUMP-MARK$
+line F0SMOKE.SCR 1 ^$
+line F0SMOKE.SCR 25 ^CURSOR 1,0$

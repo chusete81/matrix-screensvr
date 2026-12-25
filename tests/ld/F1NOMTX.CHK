@@ -1,0 +1,5 @@
+# Caso 2: sin MATRIX.COM no se instala
+line EL.TXT 0 ^NOMTX 2$
+line F1NOMTX.SCR 0 ^MATRIX\.COM not found: C:\\MATRIX\.COM$
+lacks M1.MEM MATRIXLD
+missing APMFAIL.TXT

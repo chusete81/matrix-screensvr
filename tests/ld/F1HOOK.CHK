@@ -1,0 +1,10 @@
+# Caso 6: otro TSR engancha INT 09h e INT 2Fh despues; -u falla y sigue activo
+line EL.TXT 0 ^INST 0$
+line EL.TXT 1 ^HOOK 0$
+line EL.TXT 2 ^UNLOAD 5$
+line EL.TXT 3 ^AGAIN 3$
+line F1HOOK.SCR 2 ^Cannot unload MATRIXLD: another resident program was loaded after it\.$
+line F1HOOK.SCR 3 ^MATRIXLD is already resident\.$
+contains M1.MEM ^\s+MATRIXLD\s
+contains M1.MEM ^\s+HOOKTSR\s
+missing APMFAIL.TXT

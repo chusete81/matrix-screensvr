@@ -27,13 +27,21 @@ Guía rápida para agentes de IA que trabajen en este repositorio (matrix-screen
   (tabla de filas y escritura de celda de 16 bits en `video_put`) medido con
   `wmake bench`: 69 → 57 ticks; pendiente de prueba en el 8088 real.
 - Lanzador residente `MATRIXLD.COM` (TSR, Ctrl+Shift+F10 en el prompt):
-  análisis cerrado y diseño en `docs\diseno_matrixld.md`; sin implementar.
+  diseño en `docs\diseno_matrixld.md`; fuente `src\matrixld.asm` (WASM).
   Plan en 7 fases verificables (0: infraestructura de pruebas ... 6:
   hardware real) y estrategia de pruebas en el mismo documento. Se prueba
-  arrancando el disquete MS-DOS 6.22 `E:\Dropbox\Utilidades\Dos6.22.img`
+  arrancando el disquete MS-DOS 6.22 `D:\Dropbox\Utilidades\Dos6.22.img`
   (copia; el original no se modifica) en DOSBox-X, con disco de datos
   `IMGMAKE`, teclas por `keybd_event` y cierre por APM (el shell interno de
-  DOSBox-X no es `COMMAND.COM`).
+  DOSBox-X no es `COMMAND.COM`). Fase 0 completada: `tests\ld\` (driver
+  `ldtest.ps1`, perfiles, `ldmapper.map` imprescindible para que llegue
+  Ctrl+Shift+F10, utilidades `APMOFF`/`SCRDUMP`/`KEYMON`) y `wmake ldtest`
+  con `PASS` en `F0SMOKE` y `F0KEYS`. Fase 1 completada: instalación,
+  comprobación multiplex (INT 2Fh, firma `MATRIXLD`) y descarga `-u`;
+  residente mínimo de 464 bytes (INT 09h solo encadena, `4810h` aún no se
+  atiende); escenarios `F1INST`, `F1NOMTX`, `F1HOOK`, `F1LH` (perfil 386) y
+  `F1VER` (shell interno) con `PASS`. No usar teclado ni ratón mientras
+  corre un escenario interactivo.
 
 ## Convenciones
 

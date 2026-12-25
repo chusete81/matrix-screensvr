@@ -1,0 +1,4 @@
+shell internal
+# Caso 21: DOS anterior a 5.0
+line EL.TXT 0 ^VER 1$
+line F1VER.SCR 0 ^MATRIXLD requires MS-DOS 5\.0 or later\.$

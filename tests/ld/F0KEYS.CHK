@@ -1,0 +1,12 @@
+# T4: Ctrl+Shift+F10 llega como 6700h con Ctrl y un Shift activos.
+# El nibble alto de SH (Bloq Num, etc.) depende del anfitrión.
+line KEYMON.TXT 0 ^AX=6700 SH=[0-7][56]$
+line KEYMON.TXT 1 ^AX=1C0D SH=[0-7]0$
+line KEYMON.TXT 2 ^AX=1E61 SH=[0-7]0$
+line KEYMON.TXT 3 ^AX=2E03 SH=[0-7]4$
+line KEYMON.TXT 4 ^AX=0000 SH=[0-7]4$
+line KEYMON.TXT 5 ^BREAK$
+line KEYMON.TXT 6 ^AX=011B SH=[0-7]0$
+count KEYMON.TXT .* 7
+# T5
+line T5.TXT 0 ^OK$
